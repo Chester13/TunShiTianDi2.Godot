@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://tv5stpqc51aa"
+path="res://.godot/imported/hero2.png-102f765e82d8085a95b9301591506404.image"
+
+[deps]
+
+source_file="res://assets/characters/walk/hero2.png"
+dest_files=["res://.godot/imported/hero2.png-102f765e82d8085a95b9301591506404.image"]
+
+[params]
+

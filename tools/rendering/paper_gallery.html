@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>诸葛孔明传 · 地图图鉴</title>
+<style>
+:root{color-scheme:dark;--gold:#ecc582;--edge:#333f4c}
+body{margin:0 auto;max-width:1650px;background:#10161e;color:#f1e9d7;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+header,main{margin:0 4%}header{padding:34px 0 23px}
+h1{margin:0;font:700 29px/1.6 "Songti SC","SimSun",serif;letter-spacing:.1em}
+h1 span,code{color:var(--gold)}
+nav,footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+nav{margin-top:18px}input,select,button,a{font:inherit;color:inherit}
+input,select,button{border:1px solid var(--edge);background:#1a232f;padding:7px 12px;border-radius:5px}
+button,select{cursor:pointer}input{width:min(222px,68vw)}
+button:hover,button:focus-visible,.card:hover,.card:focus-visible{border-color:var(--gold)}
+small,output,p{font-size:14px;color:#a5b3c3}output{margin-left:auto}
+main{display:grid;gap:21px;grid-template-columns:repeat(auto-fill,minmax(min(100%,325px),1fr));padding-bottom:42px}
+.card{display:block;overflow:hidden;border-radius:6px;text-decoration:none;border:1px solid var(--edge);background:#19222d}
+.card span{display:flex;align-items:center;gap:.7em;padding:11px 14px}
+code{font:bold 15px monospace}img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000}
+dialog{padding:0;width:min(94vw,145vh,1370px);border:1px solid var(--edge);border-radius:8px;background:#141b23;color:inherit}
+dialog::backdrop{background:#04070be8}footer{padding:11px 16px}footer strong{margin-right:auto}
+#full{max-height:80vh}footer a{color:var(--gold);margin-right:9px}
+</style>
+<header>
+<h1>诸葛孔明传 <span>· 地图图鉴</span></h1>
+<small>Godot 实机截图　/　中度倾斜　/　真彩　　含共用场景、补充分区和未使用编号</small>
+<nav>
+<input type="search" placeholder="搜索编号或地名" aria-label="搜索编号或地名">
+<select aria-label="地图类别"><option value="">全部类别</option></select>
+<button id="reset">重置</button><output></output>
+</nav>
+</header>
+<main></main>
+<dialog aria-labelledby="title"><img id="full" alt="">
+<footer><strong id="title"></strong><a target="_blank" rel="noopener">打开原图</a>
+<button id="prev">← 上一张</button><button id="next">下一张 →</button><button id="close">关闭</button></footer></dialog>
+<script>
+const maps=/*REPORT*/[];
+const groups={0:'大地图',1:'城池',2:'殿堂与商铺',3:'房间',4:'洞窟与秘道',5:'森林与水道',6:'村庄与山寨',8:'洞窟与陵墓',9:'关隘与聚落',12:'山道'};
+const $=s=>document.querySelector(s);
+const search=$('input'),category=$('select'),grid=$('main'),viewer=$('dialog');
+for(const [id,text] of Object.entries(groups))category.add(new Option(text,id));
+let visible=[],current=0;
+function show(i){
+ current=(i+visible.length)%visible.length;
+ const item=visible[current],image=$('#full');
+ const text=item.code+'　'+item.name+(item.code==='64'?'（原始数据为空）':'');
+ image.src=$('footer a').href='maps/'+item.code+'.jpg';
+ image.alt=$('#title').textContent=text;
+ if(!viewer.open)viewer.showModal();
+}
+function update(){
+ const q=search.value.trim().toUpperCase();
+ visible=maps.filter(m=>(category.value===''||m.kind===Number(category.value))&&(m.code+' '+m.name).toUpperCase().includes(q));
+ $('output').textContent=visible.length+' / '+maps.length+' 个地点和分区';
+ grid.replaceChildren();
+ if(!visible.length)grid.textContent='没有匹配的地图，请换个编号或地名。';
+ visible.forEach((m,i)=>{
+  const link=document.createElement('a'),pic=new Image(),line=document.createElement('span'),id=document.createElement('code');
+  link.className='card';pic.loading='lazy';pic.alt=m.name;pic.src=link.href='maps/'+m.code+'.jpg';
+  id.textContent=m.code;line.append(id,m.name+(m.code==='64'?'（原始数据为空）':''));
+  link.append(pic,line);
+  link.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();show(i)}};
+  grid.append(link);
+ });
+}
+search.oninput=category.onchange=update;
+$('#reset').onclick=()=>{search.value=category.value='';update()};
+$('#prev').onclick=()=>show(current-1);
+$('#next').onclick=()=>show(current+1);
+$('#close').onclick=()=>viewer.close();
+viewer.onkeydown=e=>{if(e.key==='ArrowLeft')show(current-1);if(e.key==='ArrowRight')show(current+1)};
+viewer.onclick=e=>{if(e.target===viewer)viewer.close()};
+update();
+</script>
+</html>

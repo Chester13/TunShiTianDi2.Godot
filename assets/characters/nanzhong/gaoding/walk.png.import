@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dt4t6vn72bus"
+path="res://.godot/imported/walk.png-29fd9d953ca09604a86e3d4a2f8ebd79.image"
+
+[deps]
+
+source_file="res://assets/characters/nanzhong/gaoding/walk.png"
+dest_files=["res://.godot/imported/walk.png-29fd9d953ca09604a86e3d4a2f8ebd79.image"]
+
+[params]
+

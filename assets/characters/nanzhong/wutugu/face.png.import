@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://52605mkl6edq"
+path="res://.godot/imported/face.png-4326b2b7a9b447eb818d8136892f2198.image"
+
+[deps]
+
+source_file="res://assets/characters/nanzhong/wutugu/face.png"
+dest_files=["res://.godot/imported/face.png-4326b2b7a9b447eb818d8136892f2198.image"]
+
+[params]
+

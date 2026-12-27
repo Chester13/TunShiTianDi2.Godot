@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dfb5nsik2gnbm"
+path="res://.godot/imported/face.png-ea908c14d9095ade68e80f3e7e84822a.image"
+
+[deps]
+
+source_file="res://assets/characters/nanzhong/mengyou/face.png"
+dest_files=["res://.godot/imported/face.png-ea908c14d9095ade68e80f3e7e84822a.image"]
+
+[params]
+

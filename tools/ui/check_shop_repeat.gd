@@ -1,0 +1,240 @@
+extends "res://tools/check_system.gd"
+## 同帧连按、连点和交易边界。窗口模式下传 -- --shots --output=目录 可留图。
+const PILL := 84
+const PRICE := 50
+
+
+func open_shop(gold := 5000, shop := 0x4e):
+	if not field.pages.is_empty():
+		field.close()
+	party.reset()
+	field.s.gold = gold
+	party.bag(1).clear()
+	field.service({"lines": [shop]})
+	if shop == 0x4e:
+		check(field.current.extra.goods[0] == PILL and party.item(PILL).price == PRICE, "first offer")
+
+
+func amount(rows: Array, item: int) -> int:
+	var count := 0
+	for row in rows:
+		if row[0] == item:
+			count += row[1]
+	return count
+
+
+func button(code: JoyButton):
+	for down in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = code
+		event.pressed = down
+		app._input(event)
+
+
+func rapid_keys():
+	open_shop()
+	for i in 7:
+		key(KEY_Z)
+		var n := maxi(0, i - 1)
+		check(field.s.gold == 5000 - PRICE * n and amount(party.bag(1), PILL) == n, "press %d" % (i + 1))
+	check(field.current.pos == 0 and field.current.rows == ["再买一件", "返回"], "repeat ready")
+	check(field.pages.size() == 3 and field.current.extra.bought == 5, "one prompt")
+	await snap("repeat")
+	var held := InputEventKey.new()
+	held.pressed = true
+	held.keycode = KEY_Z
+	held.echo = true
+	for i in 20:
+		app._input(held)
+	check(field.s.gold == 4750, "holding confirm does not spend")
+	key(KEY_ENTER)
+	key(KEY_SPACE)
+	button(JOY_BUTTON_A)
+	check(field.s.gold == 4600 and amount(party.bag(1), PILL) == 8, "enter, space and gamepad")
+	button(JOY_BUTTON_B)
+	check(field.current.id == "offers" and field.current.pos == 0, "one back to offers")
+	key(KEY_Z)
+	choose(1)
+	var before: Dictionary = field.s.duplicate(true)
+	key(KEY_DOWN)
+	key(KEY_Z)
+	check(
+		field.current.id == "members" and field.current.pos == 1 and field.s == before, "cancel without cost"
+	)
+	key(KEY_Z)
+	key(KEY_Z)
+	key(KEY_Z)
+	key(KEY_X)
+	key(KEY_Z)
+	check(field.current.id == "members" and field.current.pos == 1, "remember receiver")
+	check(amount(party.bag(2), PILL) == amount(before.members["2"].bag, PILL) + 2, "same receiver")
+
+
+func limits():
+	open_shop(PRICE * 2 + 1)
+	for i in 4:
+		key(KEY_Z)
+	check(field.info.contains("再买还差 49 金"), "reason for stopping")
+	for i in 8:
+		key(KEY_Z)
+	check(field.s.gold == 1 and amount(party.bag(1), PILL) == 2, "stop before overspending")
+	check(field.current.id == "offers" and field.info.contains("金钱不足"), "insufficient gold")
+	open_shop()
+	var bag: Array = party.bag(1)
+	bag.append([PILL, 8, false])
+	while party.used_slots(1) < party.LIMIT:
+		bag.append([85, 9, false])
+	var stored := amount(field.s.armory, PILL)
+	for i in 3:
+		key(KEY_Z)
+	check(
+		bag[0][1] == 9 and field.current.id == "offers" and field.info.contains("随身已满"),
+		"last space ends repeat"
+	)
+	check(field.s.gold == 4950 and amount(field.s.armory, PILL) == stored, "no silent redirection")
+	key(KEY_Z)
+	key(KEY_Z)
+	check(field.current.title.contains("随身已满") and field.current.title.contains("辎重"), "warn before stock")
+	key(KEY_X)
+	check(field.s.gold == 4950 and field.current.id == "members", "can decline stock")
+	choose(field.current.rows.find("辎重"))
+	for i in 15:
+		key(KEY_Z)
+	check(amount(field.s.armory, PILL) == stored + 15 and field.s.gold == 4200, "repeat into stock")
+	check(field.pages.size() == 3 and bag[0][1] == 9, "stock repeat stays flat")
+	await snap("stock")
+	choose(1)
+	check(field.current.id == "offers" and field.s.gold == 4200, "return button")
+
+
+func equipment():
+	open_shop(5000, 0x49)
+	party.equip_stock(1, 8)
+	check(party.worn(1, 0) == 8, "start with short sword")
+	field.pages[0].extra.goods = party.db.shops[2]
+	field.market_tab(1)
+	field.market_tab(0)
+	var stock: Array = field.s.armory.duplicate(true)
+	var price: int = party.item(9).price
+	key(KEY_Z)
+	key(KEY_Z)
+	check(field.current.rows == ["是", "否"] and field.current.pos == 0, "immediately confirm wearing")
+	button(JOY_BUTTON_B)
+	check(field.current.id == "members" and field.s.gold == 5000, "cancel before paying")
+	button(JOY_BUTTON_A)
+	button(JOY_BUTTON_A)
+	check(field.current.id == "offers" and party.worn(1, 0) == 9, "equip once")
+	check(field.s.gold == 5000 - price and amount(party.bag(1), 8) == 1, "replace once")
+	for i in 2:
+		key(KEY_Z)
+		key(KEY_Z)
+		check(field.current.pos == 0, "yes resets on next purchase")
+		choose(1)
+		check(field.current.id == "offers", "no returns to offers")
+	check(amount(party.bag(1), 9) == 2 and field.s.gold == 5000 - 3 * price, "buy spares separately")
+	check(field.s.armory == stock, "no stock movement")
+	key(KEY_RIGHT)
+	key(KEY_Z)
+	key(KEY_Z)
+	check(field.current.rows == ["取消", "卖出"] and field.current.pos == 0, "sale defaults to cancel")
+	key(KEY_Z)
+	check(field.current.id == "bag" and field.s.gold == 5000 - 3 * price, "cancel sale")
+
+
+func center(index: int) -> Vector2:
+	for area in field.areas:
+		if area[1] == index:
+			return field.get_global_transform() * area[0].get_center()
+	check(false, "missing hit area " + str(index))
+	return Vector2.ZERO
+
+
+func tap_point(at: Vector2, double := false):
+	for down in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.position = at
+
+		event.pressed = down
+		event.double_tap = double and down
+		app._input(event)
+
+
+func rapid_taps():
+	open_shop()
+	for i in 2:
+		await RenderingServer.frame_post_draw
+		tap_point(center(0))
+	await snap("confirm")
+	await RenderingServer.frame_post_draw
+	check(field.current.rows == ["是", "否"] and field.current.pos == 0, "tap_point confirmation")
+	var buy := center(0)
+	var leave := center(1)
+	for i in 10:
+		tap_point(buy, i % 2 == 1)
+		check(field.s.gold == 5000 - PRICE * (i + 1), "one charge per tap_point %d" % i)
+	await RenderingServer.frame_post_draw
+	check(center(0) == buy and center(1) == leave, "same hit areas after redraw")
+	check(party.bag(1) == [[PILL, 9, false], [PILL, 1, false]], "cross stack boundary")
+	tap_point(leave)
+	check(field.current.id == "offers" and field.s.gold == 4500, "exit without buying")
+
+
+func virtual_buttons():
+	field.virtual_buttons = true
+	ui.refresh_touch()
+	open_shop()
+	await process_frame
+	var pad = ui.touch
+	for i in [4, 4, 4, 4, 4, 5]:
+		for down in [true, false]:
+			var event := InputEventScreenTouch.new()
+			event.pressed = down
+			event.position = pad._center(pad._keys[i])
+			app._input(event)
+	check(field.current.id == "offers" and field.s.gold == 4850, "five taps A then B")
+	check(amount(party.bag(1), PILL) == 3 and pad._fingers.is_empty(), "no extra touch")
+	if DisplayServer.get_name() == "headless":
+		return
+	key(KEY_Z)
+	key(KEY_Z)
+	await RenderingServer.frame_post_draw
+	var buy := center(0)
+	for i in 5:
+		for down in [true, false]:
+			var event := InputEventScreenTouch.new()
+			event.position = buy
+			event.pressed = down
+			Input.parse_input_event(event)
+			Input.flush_buffered_events()
+		check(field.s.gold == 4850 - PRICE * (i + 1), "one charge per screen tap %d" % i)
+	await process_frame
+	check(amount(party.bag(1), PILL) == 8 and field.s.gold == 4600, "no duplicate finger event")
+
+
+func run():
+	shots = DisplayServer.get_name() != "headless" and "--shots" in OS.get_cmdline_user_args()
+	out_folder = "res://build/shop_repeat/"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--output="):
+			out_folder = arg.trim_prefix("--output=")
+	if shots:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_folder))
+	AudioServer.set_bus_mute(0, true)
+	load_game()
+	await process_frame
+	ui.xuzhou()
+	ui.change(ui.Mode.FIELD)
+	field.virtual_buttons = false
+	field.pixel = true
+	field.chinese.select("hans")
+	await rapid_keys()
+	await limits()
+	equipment()
+	if DisplayServer.get_name() != "headless":
+		await rapid_taps()
+	await virtual_buttons()
+	print("SHOP REPEAT ", checks, " checks, ", failed, " failures")
+	app.queue_free()
+	await process_frame
+	await process_frame
+	quit(int(failed > 0))

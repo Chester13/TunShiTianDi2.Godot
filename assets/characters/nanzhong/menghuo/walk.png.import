@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://3trrqg0xsed"
+path="res://.godot/imported/walk.png-015c13ef8d7633daa46b78bb6d89ff16.image"
+
+[deps]
+
+source_file="res://assets/characters/nanzhong/menghuo/walk.png"
+dest_files=["res://.godot/imported/walk.png-015c13ef8d7633daa46b78bb6d89ff16.image"]
+
+[params]
+

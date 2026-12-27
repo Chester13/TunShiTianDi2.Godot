@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://smsh2oayon3o"
+path="res://.godot/imported/3d.png-34e42c3317956777810a62b1d5d96887.image"
+
+[deps]
+
+source_file="res://assets/maps/grids/3d.png"
+dest_files=["res://.godot/imported/3d.png-34e42c3317956777810a62b1d5d96887.image"]
+
+[params]
+

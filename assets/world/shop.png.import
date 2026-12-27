@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://balv6f40dr505"
+path="res://.godot/imported/shop.png-f0f6a13228914c56282dc62c5d4ff178.image"
+
+[deps]
+
+source_file="res://assets/world/shop.png"
+dest_files=["res://.godot/imported/shop.png-f0f6a13228914c56282dc62c5d4ff178.image"]
+
+[params]
+

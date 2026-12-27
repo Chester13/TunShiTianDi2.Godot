@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://1xlmpxqt36my"
+path="res://.godot/imported/walk.png-486a3e766acb62c3bfa52ecac23cb934.image"
+
+[deps]
+
+source_file="res://assets/characters/nanzhong/wutugu/walk.png"
+dest_files=["res://.godot/imported/walk.png-486a3e766acb62c3bfa52ecac23cb934.image"]
+
+[params]
+

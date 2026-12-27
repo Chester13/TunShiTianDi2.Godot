@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bv5bq1le4gln4"
+path="res://.godot/imported/attack.png-e64aae3c1240460a99ec808a18b952cf.image"
+
+[deps]
+
+source_file="res://assets/characters/nanzhong/yongkai/attack.png"
+dest_files=["res://.godot/imported/attack.png-e64aae3c1240460a99ec808a18b952cf.image"]
+
+[params]
+

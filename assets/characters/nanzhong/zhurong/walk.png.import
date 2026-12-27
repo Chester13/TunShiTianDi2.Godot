@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dymiqtchgvvi3"
+path="res://.godot/imported/walk.png-a67c1880f6b3767ffdf339f336ccc43a.image"
+
+[deps]
+
+source_file="res://assets/characters/nanzhong/zhurong/walk.png"
+dest_files=["res://.godot/imported/walk.png-a67c1880f6b3767ffdf339f336ccc43a.image"]
+
+[params]
+

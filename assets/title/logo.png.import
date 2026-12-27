@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://531ue1kyh222"
+path="res://.godot/imported/logo.png-a7723d6b0289fa29734389135e79d6b1.image"
+
+[deps]
+
+source_file="res://assets/title/logo.png"
+dest_files=["res://.godot/imported/logo.png-a7723d6b0289fa29734389135e79d6b1.image"]
+
+[params]
+

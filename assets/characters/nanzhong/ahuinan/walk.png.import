@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bhspq6ml4o5wl"
+path="res://.godot/imported/walk.png-7f612f6562c3766107cf3463e0e7ff7b.image"
+
+[deps]
+
+source_file="res://assets/characters/nanzhong/ahuinan/walk.png"
+dest_files=["res://.godot/imported/walk.png-7f612f6562c3766107cf3463e0e7ff7b.image"]
+
+[params]
+

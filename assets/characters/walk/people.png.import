@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://6almthjupwvp"
+path="res://.godot/imported/people.png-1b8db6ac47aefd8e545f1c46ec8f6ddd.image"
+
+[deps]
+
+source_file="res://assets/characters/walk/people.png"
+dest_files=["res://.godot/imported/people.png-1b8db6ac47aefd8e545f1c46ec8f6ddd.image"]
+
+[params]
+

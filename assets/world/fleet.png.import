@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://d3run0vimnl0d"
+path="res://.godot/imported/fleet.png-7a6e8b487e25cff5f30608be0d07a8bc.image"
+
+[deps]
+
+source_file="res://assets/world/fleet.png"
+dest_files=["res://.godot/imported/fleet.png-7a6e8b487e25cff5f30608be0d07a8bc.image"]
+
+[params]
+

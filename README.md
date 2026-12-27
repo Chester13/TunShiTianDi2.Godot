@@ -1,0 +1,78 @@
+# 《吞食天地 II · 诸葛孔明传》HD-2D 版
+
+**林克斯制作的非官方同人作品** · 简体中文 / 正體中文 · 单人回合制角色扮演 · Godot 4.8
+
+从徐州大殿出发，过五关、访卧龙、战赤壁，直到北伐中原。看完主线片尾，保存并读入通关档，还能在洛阳接下东征军令。
+
+**[Windows x64 下载](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.0.0/TunShiTianDi2-HD2D-v1.0.0-Windows-x64.zip)**　｜　**[安卓 ARM64 下载](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.0.0/TunShiTianDi2-HD2D-v1.0.0-Android.apk)**　｜　[版本说明和 SHA-256 校验文件](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.0.0)
+
+[安装与存档](#安装与存档) · [操作和设置](#操作和设置) · [探索与战斗](#探索与战斗) · [运行源码](#运行源码) · [构建与验证](docs/BUILD.md) · [第一代](https://github.com/Quantum-Links/TunShiTianDi.Godot)
+
+| 江畔行军 | 桃林水榭 |
+| --- | --- |
+| ![队伍沿江岸接近城门](docs/screens/river.png) | ![桃花林中的水榭与石桥](docs/screens/isle.png) |
+| **关羽战黄忠** | **夷陵火攻** |
+| ![关羽与黄忠在城下单挑](docs/screens/duel.png) | ![陆逊在夷陵城内设下火攻](docs/screens/yiling.png) |
+
+## 安装与存档
+
+| 平台 | 安装方法 |
+| --- | --- |
+| Windows 64 位 | 下载带 `Windows-x64` 的 ZIP，完整解压后运行 `吞食天地2诸葛孔明传-1.0.exe`。同名的 `.pck` 必须和程序放在一起。 |
+| Android 7.0 及以上的 ARM64 设备 | 下载带 `Android` 的 APK，按系统提示安装，桌面名称为“诸葛孔明传”。正式版包名为 `com.quantumlinks.tunshitiandi2`，与“孔明传·验证”分开保存数据。 |
+
+游戏内版本显示为 **1.0**，对应 [v1.0.0 发布页](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.0.0)。直接游玩请选择上述安装包。发布页的 Source code 是开发工程。
+
+- 行军中可保存或读取进度，共 15 个存档位。去役所记录时，先听取距离下一级所需的经验，再确认保存。
+- Windows 更新前先退出游戏。如果程序旁有 `fc2` 文件夹，请完整保留。默认用户目录为 `%APPDATA%\Godot\app_userdata\诸葛孔明传 · 地图预览\fc2`。
+- 安卓更新时请保留已安装的正式版并使用同签名的新版本覆盖安装。卸载或清除应用数据可能丢失存档。
+
+## 操作和设置
+
+| 操作 | Windows 键盘 | 触屏 |
+| --- | --- | --- |
+| 移动、选择 | 方向键或 W A S D | 虚拟摇杆或十字键 |
+| 确认、交谈、调查 | Z 或回车 | A |
+| 连续阅读对白 | 按住确认键 | 按住 A |
+| 取消、返回 | X | B |
+
+**想让队伍走快一点？** 打开行军菜单，进入「设置 → 游戏辅助 → 行军加速」。默认每格 8 个逻辑帧，开启后每格 4 帧。战斗速度单独设置。
+
+<details>
+<summary>查看行军加速的位置</summary>
+
+![游戏辅助菜单的行军加速开关](docs/screens/march.png)
+
+</details>
+
+- **常用设置** 可切换简体中文和正體中文，调整文字速度、战斗速度和按键记忆。音乐可选 FC 版或中式交响，音效可选 FC 版或立体增强，音量分别调整。
+- **画面设置** 可调整像素字体、CRT 滤镜、地图视角、人物描边、景深、全屏及触控布局。F1 隐藏或显示虚拟按键，触屏隐藏后可用双指同时触屏恢复。
+- **游戏辅助** 可调整随机遇敌、穿墙、经验和金钱倍率，以及行军加速。穿墙可能绕过剧情触发点，建议探索前另存一档。
+
+## 探索与战斗
+
+- **掉宝预览**　在战斗中选择「部将」，再选敌人查看掉落物品和概率。同队敌将可左右切换。取得传国玉玺后全队生效，标有“玉玺×2”的概率已计入加成。每场随机掉落最多一件。
+- **隐藏的无限信**　多去几次郑玄家，留意他身边出现的人。找到线索后，即使袁绍收走了原件，仍有机会在王座正前方再次出示这封信。
+- **武将图鉴**　招募武将或在战斗中获胜即可逐步收录。打开行军菜单的「图鉴」，查看属性、装备、计策和阵法。
+- **通关后 · 灭吴之战**　看完片尾并保存，再读取该记录。到洛阳大殿听取军情，出南门前往孟津渡。夷陵有火攻，江夏和柴桑需要攻城。到东村后，不妨先向车夫打听降书的来历。
+
+## 运行源码
+
+安装 **Godot 4.8 stable 标准版**，导入根目录的 `project.godot`，等待首次导入完成后按 F5。运行所需的地图、字库和声音数据已在工程内，无需另找卡带文件。
+
+```sh
+git clone https://github.com/Quantum-Links/TunShiTianDi2.Godot.git
+cd TunShiTianDi2.Godot
+godot --headless --editor --import --path .
+godot --path .
+```
+
+游戏入口在 `game/launcher/`，主场景是 `game/main.tscn`。要找人物、地图、音乐或字库，直接在 Godot 文件系统中打开 `assets/`。剧情、对白、战斗表和地图索引都在 `data/`。
+
+日常检查和打包脚本放在 `tools/`。修改资源后如何验证、怎样导出 Windows 和安卓版本，见[构建与验证](docs/BUILD.md)。
+
+## 反馈与许可
+
+遇到问题可在 [Issues](https://github.com/Quantum-Links/TunShiTianDi2.Godot/issues) 说明平台、版本、所在城镇或战斗、操作步骤和实际结果。提交截图前请遮挡个人信息。
+
+林克斯有权授权的原创程序代码采用 [0BSD](LICENSE)。游戏素材、原作及汉化内容、音乐、字库等权利归各自权利人所有，详见[权利范围和第三方声明](THIRD_PARTY.md)。

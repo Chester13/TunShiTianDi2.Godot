@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bs4fr3f2gkx6c"
+path="res://.godot/imported/attack.png-8bac34eaece5e6f7153d8b2e1d55d9e5.image"
+
+[deps]
+
+source_file="res://assets/characters/nanzhong/dailai/attack.png"
+dest_files=["res://.godot/imported/attack.png-8bac34eaece5e6f7153d8b2e1d55d9e5.image"]
+
+[params]
+

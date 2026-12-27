@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cgqu5psb36lnb"
+path="res://.godot/imported/army.png-37a1d68f0f7020dd0975ca98451c3eb8.image"
+
+[deps]
+
+source_file="res://assets/characters/walk/army.png"
+dest_files=["res://.godot/imported/army.png-37a1d68f0f7020dd0975ca98451c3eb8.image"]
+
+[params]
+

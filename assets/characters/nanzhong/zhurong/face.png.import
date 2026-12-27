@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cryojyp6hc3fc"
+path="res://.godot/imported/face.png-d9d2f1d0f06922f077defba21811ef8e.image"
+
+[deps]
+
+source_file="res://assets/characters/nanzhong/zhurong/face.png"
+dest_files=["res://.godot/imported/face.png-d9d2f1d0f06922f077defba21811ef8e.image"]
+
+[params]
+

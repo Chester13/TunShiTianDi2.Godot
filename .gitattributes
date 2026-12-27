@@ -1,0 +1,15 @@
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.wav binary
+*.ogg binary
+*.ttf binary
+*.otf binary
+*.chr binary
+*.fire binary
+*.scenery binary
+*.scroll binary
+*.slope binary
+*.tactics binary
+*.tags binary

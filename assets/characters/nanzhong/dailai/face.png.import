@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bp1iwxt30ifp"
+path="res://.godot/imported/face.png-9a67a88dc4b660c37f3f2a665f0b19b1.image"
+
+[deps]
+
+source_file="res://assets/characters/nanzhong/dailai/face.png"
+dest_files=["res://.godot/imported/face.png-9a67a88dc4b660c37f3f2a665f0b19b1.image"]
+
+[params]
+

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://fibncoicfe1g"
+path="res://.godot/imported/face.png-0314ecab753295292d2b3c264d13ac60.image"
+
+[deps]
+
+source_file="res://assets/characters/nanzhong/mulu/face.png"
+dest_files=["res://.godot/imported/face.png-0314ecab753295292d2b3c264d13ac60.image"]
+
+[params]
+

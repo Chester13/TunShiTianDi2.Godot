@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bqh7kukpmnbam"
+path="res://.godot/imported/cursor.png-82ad823c135e628aa60880ccb75c079d.image"
+
+[deps]
+
+source_file="res://assets/ui/cursor.png"
+dest_files=["res://.godot/imported/cursor.png-82ad823c135e628aa60880ccb75c079d.image"]
+
+[params]
+

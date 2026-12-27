@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://ceaancrjk3woh"
+path="res://.godot/imported/walk.png-9e6fb68e46731f88e1eb3771c5dc2135.image"
+
+[deps]
+
+source_file="res://assets/characters/nanzhong/dailai/walk.png"
+dest_files=["res://.godot/imported/walk.png-9e6fb68e46731f88e1eb3771c5dc2135.image"]
+
+[params]
+

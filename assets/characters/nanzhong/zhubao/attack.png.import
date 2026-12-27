@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dh6h55ggtgu2r"
+path="res://.godot/imported/attack.png-36e5c44ac3f42efe81c0df0e732fca10.image"
+
+[deps]
+
+source_file="res://assets/characters/nanzhong/zhubao/attack.png"
+dest_files=["res://.godot/imported/attack.png-36e5c44ac3f42efe81c0df0e732fca10.image"]
+
+[params]
+

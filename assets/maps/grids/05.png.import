@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dd67nxktqd5tv"
+path="res://.godot/imported/05.png-9ba52ec39a95cb96289e937764703c3f.image"
+
+[deps]
+
+source_file="res://assets/maps/grids/05.png"
+dest_files=["res://.godot/imported/05.png-9ba52ec39a95cb96289e937764703c3f.image"]
+
+[params]
+

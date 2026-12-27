@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cv6rmqg2ty7eg"
+path="res://.godot/imported/27.png-2cd410cac5edb98ccd4b72c4d0236330.image"
+
+[deps]
+
+source_file="res://assets/maps/tiles/27.png"
+dest_files=["res://.godot/imported/27.png-2cd410cac5edb98ccd4b72c4d0236330.image"]
+
+[params]
+
