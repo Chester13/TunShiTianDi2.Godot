@@ -1162,20 +1162,31 @@ func magic():
 		var y := 106 + 59 * (i - first)
 		if i == p.pos:
 			cursor(156, y)
-		text(189, y, 400, spell.name)
-		text(667, y, 161, "消耗", 26, DIM)
-		text(806, y, 66, spell.cost, 26, WHITE, 2)
+		var current := Army.same_formation(list[i], s.form)
+		text(189, y, 400, spell.name, 30, DIM if current else WHITE)
+		if current:
+			text(667, y, 205, "当前阵型", 26, GOLD, 2)
+		else:
+			text(667, y, 161, "消耗", 26, DIM)
+			text(806, y, 66, spell.cost, 26, WHITE, 2)
 	frame(100, 525, 867, 135)
 	text(135, 566, 580, "军师　" + army.who(s.advisor))
 	text(653, 566, 277, "谋　%d/%d" % [army.available(), army.capacity()], 26, WHITE, 2)
 	var paged: bool = list.size() > ui.MAGIC_PAGE
 	if paged:
 		pager(828, 618, ui.MAGIC_PAGE)
+	var hint: String = ui.info
+	if not hint:
+		hint = (
+			"无需重复布阵"
+			if Army.same_formation(list[p.pos], s.form)
+			else spell_hint(list[p.pos], army.stats(s.advisor))
+		)
 	text(
 		135,
 		618,
 		568 if paged else 800,
-		ui.info if ui.info else spell_hint(list[p.pos], army.stats(s.advisor)),
+		hint,
 		26,
 		GOLD if ui.info else DIM
 	)

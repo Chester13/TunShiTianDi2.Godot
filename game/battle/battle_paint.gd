@@ -648,6 +648,9 @@ func _draw_battle_list(menu: Dictionary, left: int, width: int) -> void:
 		pos.size.x /= 2
 		pos.position.x += (i % 2) * pos.size.x
 		var active: bool = i == menu.pos
+		var blocked: bool = (
+			menu.id == "spell" and not ui.fight.formation_notice(menu.extra.spells[i]).is_empty()
+		)
 		if active and p.id != "target":
 			cursor(pos.position.x + 8, pos.get_center().y)
 		text(
@@ -656,7 +659,7 @@ func _draw_battle_list(menu: Dictionary, left: int, width: int) -> void:
 			pos.size.x - 36,
 			menu.rows[i],
 			27,
-			GOLD if active else WHITE,
+			DIM if blocked else (GOLD if active else WHITE),
 			1
 		)
 	if first + 6 < menu.rows.size():
@@ -672,7 +675,10 @@ func _draw_battle_hint(menu: Dictionary, spells: bool, x: int, room: int) -> voi
 		var tp: int = ui.fight.available_tp()
 		text(x + 21, DOCK_Y + 39, 98, "策略点", 27, DIM)
 		text(x + 123, DOCK_Y + 39, 56, tp, 27, WHITE, 2)
-		if k:
+		hint = ui.fight.formation_notice(k)
+		if hint:
+			text(x + 204, DOCK_Y + 39, 173, menu.rows[menu.pos], 27, GOLD, 2)
+		elif k:
 			var cost: int = army.spell(k).cost
 			text(x + 215, DOCK_Y + 39, 84, "消耗", 27, DIM)
 			text(x + 307, DOCK_Y + 39, 70, cost, 27, RED if cost > tp else WHITE, 2)

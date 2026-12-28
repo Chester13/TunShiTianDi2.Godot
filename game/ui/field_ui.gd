@@ -865,13 +865,14 @@ func magic_list(index: int):
 		spells(list),
 		func(i):
 			var k: int = list[i]
+			if k >= 21 and k <= 30:
+				alert(army.apply_formation(k))
+				return
 			var cost: int = army.spell(k).cost
 			if army.available() < cost:
 				alert("谋略值不足")
 				return
-			if k >= 21 and k <= 30:
-				alert(army.apply_formation(k))
-			elif k == 49 or k == 50:
+			if k == 49 or k == 50:
 				Army.March.countdown(s, k)
 				s.spent += cost
 				host.sfx.play(host.sfx.CAST)
@@ -2019,8 +2020,9 @@ func select_spell(k: int):
 		cancel_spell()
 		return
 	var f := army.spell(k)
-	if k == 21 and not fight.buffs[0].form:
-		alert("已经是散开阵")
+	var notice := fight.formation_notice(k)
+	if notice:
+		alert(notice)
 	elif not fight.eligible(k):
 		alert("此处地形无法施展" + f.name)
 	elif not fight.enough_members(k, fight.live(0).size()):
