@@ -125,7 +125,7 @@ func battle() -> void:
 	stage.update_scene(combat, ui.clock, opening, 1. - view.advance if view.action else -1.)
 	stage.weather.play_sounds(stage, combat, ui.host.sfx)
 	var swing = stage.strike
-	swing.sample(combat, view.action, 1. - view.advance, view.event_tick, ui.on_front_line)
+	swing.sample(combat, view.action, 1. - view.advance, view.event_tick, ui.on_front_line, ui.timer)
 	if siege.empty_field or combat.fixed == 32:
 		stage.show_units(0)
 		stage.fire.present(view.feet, 0, 0., false)
@@ -218,8 +218,9 @@ func _draw_side(view: BattleFrame, side: int, chosen: Dictionary, target: Dictio
 			swing.position = Vector2(x + 24, y)
 			swing.hit_frame(false, mini(13, int((1. - view.advance) * 14.)), enemy)
 		if struck:
-			x += swing.recoil * 3
+			# 总攻时受击动作与命中图同时出现，命中图留在落点。
 			swing.position = Vector2(x + 24, y)
+			x += swing.recoil * 3
 		elif view.action and combat.playback.spell_impact >= 0 and combat.changes.get(slot, 0) < 0:
 			# 全体计策只采样一次抖动，所有实际失兵的阵位同时响应。
 			x += swing.recoil * 3
