@@ -55,6 +55,7 @@ func _initialize():
 			var speed: Array = input[8]
 			compare(battle.combat_attack(u), result[0], ["attack", side, slot])
 			compare(battle.combat_defense(u), result[1], ["defense", side, slot])
+			compare(battle.combat_speed(u), result[2], ["speed", side, slot])
 			battle.buffs[side].form = speed[0]
 			compare(battle.initiative(u, speed[1]), speed[2], ["initiative", side, slot])
 			if side:

@@ -487,13 +487,18 @@ func combat_defense(defender: Dictionary) -> int:
 	return defender.ac
 
 
+# 赤壁 $968C 将孔明的战斗速度改为 255。排队和首次会心读取同一个值。
+func combat_speed(fighter: Dictionary) -> int:
+	return 255 if fixed == 28 and fighter.side == 0 and fighter.id == 8 else fighter.speed
+
+
 func initiative(fighter: Dictionary, roll: int) -> int:
 	var form: int = buffs[fighter.side].form
 	var delta: int = rules.speed[form * 5 + fighter.slot]
 	if not terrain and form in [3, 4]:
 		delta = (delta + 246) & 255
 	# 原卡 BMI 分支用 SBC 减去整个字节，不能将 F6 另按 -10 处理。
-	var base: int = 255 if fixed == 28 and fighter.side == 0 and fighter.id == 8 else fighter.speed
+	var base := combat_speed(fighter)
 	var speed := clampi(base + (-delta if delta >= 128 else delta), 0, 255)
 	return mini(255, mul(speed, rules.tempo[fighter.side][roll]))
 
@@ -656,7 +661,7 @@ func dodge_threshold(side: int) -> int:
 
 # $9DCE 开始新一轮会心时 X 取自 $7C，值为 0。双方向 $6768,X 查的都是我军阵形。
 func first_critical_rolls(attacker: Dictionary) -> int:
-	return critical_rolls(attacker.speed, 0 if attacker.side else attacker.weaponId, buffs[0].form)
+	return critical_rolls(combat_speed(attacker), 0 if attacker.side else attacker.weaponId, buffs[0].form)
 
 
 # $AB80 只在本方五个槽位内前移，越过最后一格就从第一格继续。
@@ -739,11 +744,14 @@ func strike(attacker: Dictionary, defender: Dictionary, initial_critical := 0, f
 	return "%s 攻击 %s　%s%s" % [attacker.title, defender.title, "八卦阵反击　" if redirected else "", "，".join(lines)]
 
 
+# 战役固定限制，选择计策时只提示。是否命中仍在实际出手时判定。
+func battle_blocks_spell(spell_id: int) -> bool:
+	return fixed in jp.noSpell or (spell_id in [38, 39, 41, 42] and fixed in jp.noControl)
+
+
 # 日版 $B732–$B875。返回 16 个随机取值中的阈值，半数拦截和暗杀追加判定分开处理。
 func hit_threshold(spell_id: int, iq: int, def_iq: int, attack_form: int, defense_form: int) -> int:
-	if fixed in jp.noSpell:
-		return 0
-	if spell_id in [38, 39, 41, 42] and fixed in jp.noControl:
+	if battle_blocks_spell(spell_id):
 		return 0
 	if spell_id == 47 and terrain in [6, 7, 11]:
 		return 0

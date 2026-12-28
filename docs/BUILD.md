@@ -23,6 +23,7 @@ godot --headless --path . --script res://tools/check_wu_campaign.gd
 ```sh
 godot --headless --path . --script res://tools/battle/check_jp_orders.gd -- --jp-rev1
 godot --headless --path . --script res://tools/battle/check_damage_chain.gd
+godot --headless --path . --script res://tools/battle/check_battle_modifiers.gd
 ```
 
 `tools/fixtures/` 里有战斗、阵法、行军和训练的输入与预期结果，打包时不带进游戏。部分逐帧对照脚本还会读本地的 `build/fc2-run/` 记录。仓库不附这些外部记录，运行游戏和上面的检查都用不到它们。
@@ -39,10 +40,10 @@ godot --headless --path . --script res://tools/battle/check_damage_chain.gd
 
 ## Windows x64
 
-在 Godot 的“项目 → 导出”中选择 `Windows 1.0` 即可生成程序和同名 PCK。从命令行导出前，请先创建 `build/` 目录。
+在 Godot 的“项目 → 导出”中选择 `Windows 1.0.1` 即可生成程序和同名 PCK。从命令行导出前，请先创建 `build/` 目录。
 
 ```sh
-godot --headless --path . --export-release "Windows 1.0" build/game.exe
+godot --headless --path . --export-release "Windows 1.0.1" build/game.exe
 ```
 
 要生成附带说明和许可文件的压缩包，使用 Python 3.11 或更高版本运行打包脚本。

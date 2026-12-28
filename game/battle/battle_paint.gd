@@ -600,7 +600,7 @@ func battle_list(menu: Dictionary):
 			var cost: int = army.spell(k).cost
 			text(x + 215, DOCK_Y + 39, 84, "消耗", 27, DIM)
 			text(x + 307, DOCK_Y + 39, 70, cost, 27, RED if cost > tp else WHITE, 2)
-			hint = spell_hint(k, ui.chosen)
+			hint = combat_spell_hint(k, ui.chosen)
 		else:
 			text(x + 204, DOCK_Y + 39, 173, menu.rows[menu.pos], 27, GOLD, 2)
 			hint = menu.extra.get("page_label", "")
@@ -638,6 +638,18 @@ func _combat_item_hint(k: int) -> String:
 
 func item_hint(k: int) -> String:
 	return army.item(k).name
+
+
+func combat_spell_hint(k: int, u: Dictionary) -> String:
+	# 恢复、招魂和布阵不经过命中判定。行军菜单也不受上一战影响。
+	if (k <= 15 or (k > 30 and k != 52)) and ui.fight.battle_blocks_spell(k):
+		return "此战该计策无效"
+	if k in [41, 42]:
+		if ui.fight.fixed < 0:
+			return "敌军没有城防"
+		if ui.fight.buffs[0].has(42):
+			return "敌军已失去城防"
+	return spell_hint(k, u)
 
 
 func spell_hint(k: int, u: Dictionary) -> String:

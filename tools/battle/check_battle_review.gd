@@ -13,7 +13,7 @@ class DisplayProbe:
 		super.battle_label(x, y, value, pt, ink, align)
 
 	func gauge(rect: Rect2, fraction: float, ink: Color, enemy := false, edge := 0., marks := 0):
-		if rect.size == Vector2(320, 21) and marks == 64:
+		if rect.size == Vector2(GAUGE_WIDTH, GAUGE_HEIGHT) and marks == GAUGE_MARKS:
 			bars_shown.append(roundi(64. * fraction))
 		super.gauge(rect, fraction, ink, enemy, edge, marks)
 

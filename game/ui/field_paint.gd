@@ -475,26 +475,31 @@ func critical_rate(id: int, a: Dictionary) -> float:
 		return 1.
 	if ui.fight.forced_critical(id, side, live_battle):
 		return 1.
-	var rate: float
-	if live_battle and a.crit > 0:
-		rate = mini(8, army.db.rules.critChance[a.crit]) / 8.
-	else:
-		var weapon: int
-		var form := 0
-		if live_battle:
-			weapon = a.weaponId
-			form = ui.fight.buffs[0].form
-		else:
-			weapon = a.gear[0] if a.has("gear") else army.worn(id, 0)
-			if (
-				side == 0
-				and not a.get("shared", false)
-				and army.state.form == 7
-				and id in army.Deployment.battle_ids(army.state, -1)
-			):
-				form = 7
-		rate = ui.Battle.critical_rolls(a.speed, 0 if side else weapon, form) / 256.
-	return rate
+	if live_battle:
+		if a.crit > 0:
+			return mini(8, army.db.rules.critChance[a.crit]) / 8.
+		return ui.fight.first_critical_rolls(a) / 256.
+	var weapon: int = a.gear[0] if a.has("gear") else army.worn(id, 0)
+	var form := 0
+	if (
+		side == 0
+		and not a.get("shared", false)
+		and army.state.form == 7
+		and id in army.Deployment.battle_ids(army.state, -1)
+	):
+		form = 7
+	return ui.Battle.critical_rolls(a.speed, 0 if side else weapon, form) / 256.
+
+
+func detail_values(stats: Dictionary, sp: int, inspecting: bool) -> Array:
+	return [
+		stats.strength,
+		stats.iq,
+		ui.fight.combat_speed(stats) if inspecting else stats.speed,
+		ui.fight.combat_attack(stats) if inspecting else stats.ap,
+		ui.fight.combat_defense(stats) if inspecting else stats.ac,
+		sp
+	]
 
 
 func detail(id: int, unit := {}):
@@ -527,14 +532,8 @@ func detail(id: int, unit := {}):
 	text(174, 325, 50, ["平", "山", "林", "水", "--"][raw.terrain], 26)
 	text(230, 325, 64, "会心", 26, DIM)
 	text(296, 325, 98, critical_text(id, stats), 24, WHITE, 2)
-	var values := [
-		stats.strength,
-		stats.iq,
-		stats.speed,
-		stats.ap,
-		stats.ac,
-		unit.sp if enemy or collected else 1 + stats.iq * s.tp / 256
-	]
+	var sp: int = unit.sp if enemy or collected else 1 + stats.iq * s.tp / 256
+	var values := detail_values(stats, sp, p.id == "inspect")
 	for i in values.size():
 		var y := 87 + i * 47
 		text(451, y, 65, ["武力", "智力", "速度", "攻击", "防御", "谋略"][i], 26, DIM)
@@ -556,6 +555,9 @@ func _detail_gear(id: int, unit: Dictionary, enemy: bool, collected: bool) -> vo
 			gear_title = "离队装备"
 	text(845, 76, 335, gear_title, 28, GOLD, 1)
 	var slots: Array = unit.gear if enemy or collected else army.gear(id)
+	# 长坂坡临时借用的枪只存在于战斗单位上。
+	if not enemy and p.id == "inspect":
+		slots[0] = unit.weaponId
 	for index in GEAR_NAMES.size():
 		var item_id: int = slots[index]
 		var y := 117 + index * 42
