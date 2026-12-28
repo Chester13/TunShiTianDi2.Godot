@@ -1400,6 +1400,9 @@ func start_step(d: Vector2):
 		link = []
 	if link.is_empty() and flag == 8:
 		link = doors.get(key - Vector2i.RIGHT, [])
+	# 大地图的普通陆地不能触发双向传送。旧门表在柴桑渡南侧的路和草地上仍有两个营地入口。
+	if not link.is_empty() and index < 2 and int(link[5]) == 1 and flag >= 0 and flag < 8:
+		link = []
 	# 日版 $BD49–$BD68 只跳过廖化森林入口的传送。交酒并答应救人前，这格仍能经过。
 	if key == Vector2i(169, 1179) and front.campaign.step >= 0:
 		if front.campaign.chapter < 6 or not front.field.s.flags.get("wine_given", false):
