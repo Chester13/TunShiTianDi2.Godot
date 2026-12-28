@@ -171,6 +171,10 @@ func run():
 			shots = true
 			out_folder = arg.trim_prefix("--output=")
 			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_folder))
+	check(
+		ProjectSettings.get_setting("display/window/handheld/orientation") == DisplayServer.SCREEN_SENSOR_LANDSCAPE,
+		"allow both landscape orientations without switching to portrait"
+	)
 	check_desktop()
 	AudioServer.set_bus_mute(0, true)
 	load_game()
