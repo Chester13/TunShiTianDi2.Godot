@@ -310,6 +310,19 @@ func live(side: int) -> Array:
 	return sides[side].filter(fielded)
 
 
+# 招魂只影响本回合的受击资格。存活、布阵、补兵和全体计的伤害分摊仍按在场人数计算。
+func revival_protected(fighter: Dictionary) -> bool:
+	return fighter.get("revived_round", -1) == round_no
+
+
+func attackable(fighter: Dictionary) -> bool:
+	return fielded(fighter) and not revival_protected(fighter)
+
+
+func attack_targets(side: int) -> Array:
+	return sides[side].filter(attackable)
+
+
 # $9742–$97E1。按敌方队首查日版先攻、偷袭阈值，剧情战有指定的开局。
 static var initial: Dictionary = Army.integers(Dialogue.source.muster.initiative.duplicate(true))
 
@@ -337,7 +350,7 @@ func duel() -> bool:
 
 # $28:9AAE–9B21。野外敌军与我方总攻按存活顺序查原版十六项权重表。
 func automatic_target(side: int) -> Dictionary:
-	var targets := live(side)
+	var targets := attack_targets(side)
 	return JPCommands.target_at(jp, targets, rand(16) if targets.size() > 1 else 0)
 
 
@@ -351,7 +364,7 @@ func pending() -> Dictionary:
 # $28:9939 先从上到下找健在者。$99B9 方向键跳过敌军阵亡位，我军只跳过空槽。
 # 是否能选全体按出场人数判断。选人和出手时的有效性检查是两步。
 func targets(side: int, action: String, action_id: int) -> Dictionary:
-	var active := live(side)
+	var active := attack_targets(side) if side else live(side)
 	if active.is_empty():
 		return {"units": [], "start": 0}
 	var options: Array = active.duplicate() if side else sides[0].duplicate()
@@ -459,7 +472,7 @@ func opponent(enemy: Dictionary) -> Dictionary:
 		return JPCommands.choose(self, enemy)
 	if enemy.id == 14:
 		var guest: Dictionary = {}
-		for target in live(0):
+		for target in attack_targets(0):
 			if target.id in [32, 33]:
 				guest = target
 		if not guest.is_empty():
@@ -682,7 +695,7 @@ func next_target(previous_target: Dictionary) -> Dictionary:
 	var origin := team.find(previous_target)
 	for offset in range(1, team.size() + 1):
 		var other: Dictionary = team[(origin + offset) % team.size()]
-		if fielded(other):
+		if attackable(other):
 			return other
 	return {}
 
@@ -704,12 +717,14 @@ func strike(attacker: Dictionary, defender: Dictionary, initial_critical := 0, f
 	var redirected := false
 	var attempts := []
 	for hit_index in 1 if follow_up else hit_count(attacker):
-		if not fielded(defender) or not fielded(attacker):
+		if not attackable(defender) or not fielded(attacker):
 			break
 		var hostile: bool = attacker.side != defender.side
 		var dodge := dodge_threshold(attacker.side)
 		# $A91A 始终查询出手方对面的八卦阵。离间打本方时没有可命中的对面阵眼。
 		var gate := gate_result(defender) if hostile else (-1 if buffs[1 - attacker.side].form == 9 else 0)
+		if gate == 1 and revival_protected(attacker):
+			gate = -1
 		# $38:A403 → $F36C → $3C:9E18 会心丹和会心石只保证首击第一档。
 		# 第一击直接进入攻击，免击与八卦仍有效。追加攻击由 $9F07 回到普通判定。
 		var assured: bool = hit_index == 0 and initial_critical > 0
@@ -885,6 +900,8 @@ func spell_loss(caster: Dictionary, target: Dictionary, spell_id: int, count: in
 	var recipient := target
 	if target.status.has(46):
 		target.status.erase(46)
+		if revival_protected(caster):
+			return 0
 		spell_reflections += 1
 		spell_target = target
 		recipient = caster
@@ -918,15 +935,19 @@ func magic(
 	spell_reflections = 0
 	group_spell = null
 	cue = 0
+	var spell := army.spell(spell_id)
 	var targets: Array = []
+	var group_cast := false
 	if target.get("all", false):
 		targets = live(target.side)
+		group_cast = targets.size() > 1
+		if spell.target == 128:
+			targets = targets.filter(attackable)
 		if targets.is_empty():
 			return "没有可选的目标"
 		target = targets[0]
 	victim = target
 	spell_target = target
-	var spell := army.spell(spell_id)
 	var prefix: String = caster.title + " 施展" + spell.name + "　"
 	large_fire = spell_id >= 3 and spell_id <= 5
 	if not force and not free_cast:
@@ -949,7 +970,8 @@ func magic(
 			return prefix + "无效"
 		target = team[0]
 		spell_target = target
-	var alive := fielded(target)
+	# 已锁定的单体敌计在出手时再检查一次。友方治疗和全军计的智力判定不受影响。
+	var alive := attackable(target) if spell.target == 128 else fielded(target)
 	spell_gate = Stratagems.gate(
 		spell_id, alive, not force and other.has(33), 0 if force else own.form, other.form, rules.stop
 	)
@@ -959,7 +981,7 @@ func magic(
 	if spell_gate == Stratagems.Gate.INVALID:
 		cue = 0
 		return prefix + ("静寂阵中无法施展" if own.form == 8 and other.form != 8 and spell_id in rules.stop else "无效")
-	if targets.size() > 1:
+	if group_cast:
 		return prefix + _cast_on_army(caster, targets, spell_id, spell.kind, force)
 	if spell.kind == 3 or spell_id == 52:
 		if fielded(target) == (spell_id == 52):
@@ -1038,8 +1060,15 @@ func _cast_on_army(caster: Dictionary, targets: Array, spell_id: int, kind: int,
 
 func _restore_troops(caster: Dictionary, target: Dictionary, spell_id: int, count: int) -> int:
 	var gain := mini(heal_amount(spell_id, caster, count), target.max_hp - target.hp)
-	set_hp(target, target.hp + gain)
+	_apply_recovery(target, target.hp + gain)
 	return gain
+
+
+func _apply_recovery(target: Dictionary, hp: int) -> void:
+	var fallen := not fielded(target)
+	set_hp(target, hp)
+	if fallen and fielded(target):
+		target.revived_round = round_no
 
 
 func _apply_strategy(caster: Dictionary, target: Dictionary, spell_id: int) -> String:
@@ -1183,7 +1212,7 @@ func use_bag(user: Dictionary, selected: Dictionary, item_id: int) -> String:
 		var spent: int = army.state.spent
 		var text := army.use_item(user.id, index, target.id, false, true)
 		if Items.target(item_id) == 1 and valid:
-			set_hp(target, army.member(target.id).hp)
+			_apply_recovery(target, army.member(target.id).hp)
 			cue = 0x37 if item_id == 0x62 else 0x33
 		var label: String = user.title + " 使用" + army.item(item_id).name
 		var result_text: String = label + "　" + text
@@ -1214,7 +1243,7 @@ func round_fire() -> bool:
 	var k: int = entry[2]
 	# 两版 $8030 的八场火攻都逐阵位扫描，每击后先查胜负，再轮到下一人。
 	for target in sides[side]:
-		if target.slot < fire_slot or not fielded(target):
+		if target.slot < fire_slot or not attackable(target):
 			continue
 		fire_slot = target.slot + 1
 		victim = target
@@ -1275,9 +1304,9 @@ func confused_target(fighter: Dictionary) -> Dictionary:
 	for i in 5:
 		var index := (slot + i) % 5
 		for candidate in sides[fighter.side]:
-			if candidate.slot == index and fielded(candidate):
+			if candidate.slot == index and attackable(candidate):
 				return candidate
-	return fighter
+	return {}
 
 
 # $A393、$A40B、$A4AC 在指定回合结束后调入伏兵，不让援兵在本轮重复行动。
@@ -1320,6 +1349,8 @@ func step() -> bool:
 			_show_story_event(event)
 			return true
 		if event.has("wave"):
+			if revival_protected(event.target):
+				continue
 			# $AD58 和 $AD88 固定扫五席。赤壁在 #275 后才转追击，零兵不截断齐射。
 			fire_event_hit(event.target, event.wave, rand(16), event.caster)
 			message = "乱箭齐发！" if event.wave == 15 else "火起！"
@@ -1378,7 +1409,7 @@ func _execute_order(event: Dictionary) -> bool:
 	var target: Dictionary = command.target
 	actor = fighter
 	var continuing: bool = command.action == "strike_next"
-	if continuing and not fielded(target):
+	if continuing and not attackable(target):
 		return false
 
 	# 续击沿用第一次判定。额外取随机数会改变本回合其余武将的出手结果。
@@ -1390,6 +1421,8 @@ func _execute_order(event: Dictionary) -> bool:
 		return true
 	elif control == 37:
 		target = confused_target(fighter)
+		if target.is_empty():
+			return false
 		command = choice("hit", target)
 	elif control == 36:
 		playback.restrained(self, 0)
@@ -1401,8 +1434,10 @@ func _execute_order(event: Dictionary) -> bool:
 	var can_retarget: bool = (
 		command.action == "hit" or (command.action == "item" and command.k in [0x58, 0x5b])
 	)
-	if can_retarget and not target.is_empty() and not fielded(target):
+	if can_retarget and not target.is_empty() and not attackable(target):
 		target = next_target(target)
+		if target.is_empty():
+			return false
 	victim = target
 	_perform_action(fighter, target, command)
 	if enemy_squad and not continuing:
