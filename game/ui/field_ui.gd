@@ -439,8 +439,10 @@ func confirm(question: String, action: Callable, confirm_label := "确定"):
 func accept():
 	var p := current
 	if not p.is_empty() and p.rows.size():
-		if p.id not in ["train", "inn"]:
-			host.sfx.play(0x2c)
+		# 写档选项由写入结果决定音效，不与普通确认音叠播。
+		var saving: bool = p.ok == _select_save_slot or p.pos == p.extra.get("save_at", -1)
+		if not saving and p.id not in ["train", "inn"]:
+			host.sfx.play(host.sfx.CONFIRM)
 		p.ok.call(p.pos)
 	queue_redraw()
 
@@ -956,7 +958,8 @@ func record_panel(save: bool, from_home := false) -> void:
 func _select_save_slot(index: int) -> void:
 	var slot := index + 1
 	if records.exists(slot):
-		confirm("覆盖第 %02d 份记录？" % slot, save_now.bind(slot))
+		host.sfx.play(host.sfx.CONFIRM)
+		confirm_save("覆盖第 %02d 份记录？" % slot, save_now.bind(slot))
 	else:
 		save_now(slot)
 
@@ -999,17 +1002,25 @@ func _load_slot(slot: int) -> void:
 	ui.wu.from_slot(slot)
 
 
+func confirm_save(question: String, action: Callable, label := "确定"):
+	confirm(question, action, label)
+	current.extra.save_at = 1
+
+
+func save_result(ok: bool, message: String):
+	host.sfx.play(host.sfx.SAVE if ok else host.sfx.CONFIRM)
+	alert(message)
+
+
 func save_now(num: int):
-	if records.write(num):
-		saved_slot = num
-		save_prefs()
-		refresh_slots()
-		if ui.wu.saved_to(num):
-			alert("已保存到第 %02d 格" % num)
-		else:
-			alert("已保存主线，灭吴进度写入失败")
-	else:
-		alert(records.save_error)
+	if not records.write(num):
+		save_result(false, records.save_error)
+		return
+	saved_slot = num
+	save_prefs()
+	refresh_slots()
+	var complete: bool = ui.wu.saved_to(num)
+	save_result(complete, "已保存到第 %02d 格" % num if complete else "已保存主线，灭吴进度写入失败")
 
 
 func open_settings(from_title := false):

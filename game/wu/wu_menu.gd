@@ -68,6 +68,7 @@ func camp():
 		)
 		return
 	field.open_march_menu(field.PARTY_COMMANDS + ["编成", "图鉴", "记录", "回朝"])
+	field.current.extra.save_at = field.PARTY_COMMANDS.size() + 2
 
 
 func camp_command(i: int):
@@ -77,15 +78,20 @@ func camp_command(i: int):
 		1:
 			book()
 		2:
-			field.alert("灭吴进度已保存" if wu.checkpoint() else "写入失败，请检查存档目录")
+			var saved: bool = wu.checkpoint()
+			field.save_result(saved, "灭吴进度已保存" if saved else "写入失败，请检查存档目录")
 		3:
-			field.confirm("记录灭吴进度，返回洛阳大殿？", close_volume, "回朝")
+			field.confirm_save("记录灭吴进度，返回洛阳大殿？", close_volume, "回朝")
 
 
 func close_volume():
 	if wu.checkpoint():
+		# 回朝后东征场景会释放，让主线音效声道播完这一声。
+		var audio = wu.parent_ui.host.sfx
 		wu.leave()
+		audio.play(audio.SAVE)
 	else:
+		ui.host.sfx.play(ui.host.sfx.CONFIRM)
 		field.confirm("写入失败，仍要离开？", wu.leave, "离开")
 
 
