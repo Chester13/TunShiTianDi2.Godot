@@ -387,6 +387,26 @@ func finish_crossing(target: Vector2i):
 	check((app.bgm.current_track == 0x12) == c.ferry.chibi, "map or fleet track")
 
 
+func check_chaisang_bank():
+	# 下船后绕过渡口南侧两格，横穿后从东侧走回码头。两格都不能再进入大营。
+	var port: Vector2i = c.ferry.PORTS[0]
+	var at := port
+	var world: String = c.code
+	var depth: int = app.history.size()
+	check(world in ["00", "01"] and cell() == port, "land at Chaisang pier")
+	var steps := [
+		Vector2i.DOWN, Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT,
+		Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT, Vector2i.UP
+	]
+	for d: Vector2i in steps:
+		if failures:
+			return
+		walk(d)
+		at += d
+		check(c.code == world and cell() == at and not ui.busy(), "walk past Chaisang pier " + str(at))
+		check(app.history.size() == depth and app.pending.is_empty(), "no camp entrance on bank")
+
+
 func flow():
 	# —— 开局注入：第三章博望大捷、孔明留守 ——
 	inject([2, 3, 7, 9, 11, 12], 99)
@@ -536,6 +556,9 @@ func flow():
 	go(245, 209)
 	walk(Vector2i.DOWN)
 	finish_crossing(c.ferry.PORTS[0])
+	check_chaisang_bank()
+	if failures:
+		return
 	# 与孙权、三位将领逐一对话，三问按玩家选择的次序回答。
 	go(311, 228)
 	go(22, 8)
