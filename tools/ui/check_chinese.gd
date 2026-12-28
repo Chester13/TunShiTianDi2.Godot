@@ -64,6 +64,9 @@ func _check_glyphs(font: FontFile, rows: Array, lang: String):
 					outside = true
 				else:
 					ink[py] |= 1 << (15 - px)
+		# 车胄的“胄”上部为“由”。旧字表误用了人名区的“胤”。
+		if c == "胄":
+			check(ink.slice(1, 7) == PackedInt32Array([0x100, 0x3ff8, 0x2108, 0x3ff8, 0x2108, 0x3ff8]), lang + " 车胄")
 		# Check the actual rendered body, independently of the generated bitmaps.
 		if c in "？！?!，,。：:；;…、·":
 			var first := GRID
@@ -191,6 +194,7 @@ func _pixel_layout(chinese: Chinese):
 
 func _wording(chinese: Chinese):
 	for pair in [
+		["车胄、袁胤", "車胄、袁胤"],
 		["简体中文　正體中文", "簡體中文　正體中文"],
 		["姜母和姜维、孙乾、于禁、文丑、张松、阿斗", "姜母和姜維、孫乾、于禁、文醜、張松、阿斗"],
 		["军师、辎重、锦囊、秘法书、六甲天书", "軍師、輜重、錦囊、秘法書、六甲天書"],
