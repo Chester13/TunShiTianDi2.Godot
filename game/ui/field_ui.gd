@@ -60,6 +60,7 @@ var crt: CrtLayer
 var fullscreen_pref := false
 const MenuInput = preload("res://game/ui/field_input.gd")
 const Options = preload("res://game/ui/field_options.gd")
+const Layout = preload("res://game/ui/view_layout.gd")
 const DISPLAY_OPTIONS := Options.DISPLAY
 const CONFIG_ROWS := ["常用设置", "画面设置", "游戏辅助", "按键映射", "返回标题界面"]
 const CONFIG_HELP := ["语言、文字、音量、音乐、按键记忆", "字体、CRT 滤镜、视角、全屏等", "随机遇敌、穿墙、倍率、双倍行军", "键盘、手柄", "返回标题，保留当前进度"]
@@ -208,9 +209,10 @@ func refresh_slots():
 
 func _draw():
 	if not pages.is_empty():
-		if combat or position != Vector2.ZERO:
+		if combat and current.id != "inspect":
+			scale = Vector2.ONE
 			var shift := Vector2i.ZERO
-			if combat and current.id == "play" and not fight.story_page:
+			if current.id == "play" and not fight.story_page:
 				shift = fight.playback.screen_shift(
 					timer, playback_duration(), _pace_motion(), on_front_line, fast
 				)
@@ -218,8 +220,20 @@ func _draw():
 			var pixels: Vector2 = (Vector2(shift) * ui.battlefield.CARD_PIXEL * ui.screen.scale).round()
 			ui.battlefield.set_hit_shift(pixels)
 			position = pixels / ui.screen.scale
+		else:
+			_fit_page()
 		areas.clear()
 		paint.render(self)
+
+
+# 行军总览可以按 FC 宽度重排。仓库和图鉴等多列页面按内容宽度容纳，
+# 都在同一控件上绘制和拾取，不会改变同层对白框或行军镜头。
+func _fit_page() -> void:
+	var view := get_viewport_rect().size
+	var width: float = paint.page_width(self, view)
+	var ratio := minf(view.x / width, view.y / Layout.DESIGN.y)
+	scale = Vector2.ONE * (ratio / ui.screen.scale.x)
+	position = (Layout.centered(view, ratio) - ui.screen.position) / ui.screen.scale
 
 
 func cover_window(color: Color) -> void:
@@ -259,6 +273,8 @@ func go(id: String, title: String, rows: Array, callback: Callable, extra := {},
 		}
 	)
 	info = ""
+	if id == "inspect":
+		ui.align_screen()
 	if id == "result":
 		current.extra.remaining = fight.result.split("　", false)
 		_next_result_page()
@@ -379,6 +395,8 @@ func back():
 			var unit: Dictionary = current.extra.units[current.pos]
 			pages[-2].pos = pages[-2].extra.units.find(unit)
 		pages.pop_back()
+		if combat:
+			ui.align_screen()
 		areas.clear()
 		info = ""
 		if current.extra.has("greeting"):
@@ -1251,7 +1269,7 @@ func _menu_action_at(point: Vector2) -> bool:
 		return (
 			current.id == "target"
 			and current.extra.units.back().get("all", false)
-			and Painter.ALL_TARGETS.has_point(local)
+			and paint.all_targets_rect().has_point(local)
 		)
 	if pages[0].id == "market" and Painter.SHOP_CHOICE_ROWS.has_point(local):
 		return true

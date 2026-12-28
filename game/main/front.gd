@@ -40,6 +40,7 @@ var battlefield := preload("res://game/battle/battle_canvas.gd").new()
 var screen: Control
 var black := ColorRect.new()
 const TitleArt = preload("res://game/title/title_art.gd")
+const Layout = preload("res://game/ui/view_layout.gd")
 var art: TitleArt
 var roster: Roster
 const DialogueBox = preload("res://game/ui/dialogue_box.gd")
@@ -209,18 +210,35 @@ func label(
 	node.add_theme_color_override("font_color", ink)
 
 
+func align_screen() -> void:
+	var size := get_viewport().get_visible_rect().size
+	if size.x <= 0. or size.y <= 0.:
+		return
+	var ratio := minf(size.x / screen.size.x, size.y / screen.size.y)
+	var battle: bool = mode == Mode.COMMAND and field.combat and field.current.get("id") != "inspect"
+	if battle or mode in [Mode.TITLE, Mode.MENU, Mode.PROLOGUE]:
+		ratio = Layout.fc_scale(size)
+	elif mode == Mode.ATTRACT:
+		ratio = minf(size.x / 960., size.y / screen.size.y)
+	screen.scale = Vector2.ONE * ratio
+	screen.position = Layout.bottom(size, ratio) if battle else Layout.centered(size, ratio)
+
+
 func fit():
 	var size := get_viewport().get_visible_rect().size
 	if size.x <= 0. or size.y <= 0.:
 		return
 	art.fit(size)
-	screen.scale = Vector2.ONE * minf(size.x / screen.size.x, size.y / screen.size.y)
-	screen.position = ((size - screen.size * screen.scale) * .5).round()
+	align_screen()
+	if title_screen.visible:
+		title_screen.queue_redraw()
 	# 菜单和交谈时行军暂停，变更窗口尺寸仍需立即更新下层地图。
 	if host.grid and not battlefield.visible and not black.visible:
 		host.refresh()
 	if box.is_visible_in_tree():
 		box.layout()
+	if mode == Mode.PROLOGUE:
+		title_screen.opening.fit_picture()
 	if field.visible:
 		field.queue_redraw()
 
@@ -239,6 +257,7 @@ func change(state: Mode):
 	if state not in [Mode.TALK, Mode.FIELD]:
 		dialogue_hold.reset()
 	mode = state
+	align_screen()
 	refresh_touch()
 	field.visible = state == Mode.COMMAND
 	# 古城只开对白框，保留遇敌消隐后已经展开的城池全景。

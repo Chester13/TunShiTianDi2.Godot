@@ -31,6 +31,18 @@ godot --headless --path . --script res://tools/battle/check_battle_modifiers.gd
 
 `tools/fixtures/` 里有战斗、阵法、行军和训练的输入与预期结果，打包时不带进游戏。部分逐帧对照脚本还会读本地的 `build/fc2-run/` 记录。仓库不附这些外部记录，运行游戏和上面的检查都用不到它们。
 
+## 掌机画面检查
+
+用图形窗口依次检查十组分辨率，覆盖 1∶1、4∶3、3∶2、16∶10 和 16∶9。脚本会核对行军和战斗人物原帧、对白、武将间距、满兵力条宽度及触屏选将。加 `--output` 可保存原尺寸截图。
+
+```sh
+godot --path . --script res://tools/ui/check_handheld_view.gd -- --output=res://build/handheld/desktop
+godot --path . --script res://tools/ui/check_handheld_view.gd -- --phone-view --output=res://build/handheld/mobile
+godot --path . --rendering-driver opengl3_angle --script res://tools/ui/check_handheld_view.gd -- --output=res://build/handheld/angle
+```
+
+第二条命令在电脑上模拟移动端渲染。第三条用于 Windows 的 Direct3D 11 兼容模式，正俯视地图会根据场景选用分区材质，避免超过 16 个纹理单元。检查结束后，还要确认日志里没有着色器编译或链接错误。掌机上的显示缩放和触控手感需要在设备上另行确认。
+
 ## 修改资源
 
 把源文件和同名的 `.import` 一起提交。脚本与着色器的 `.uid` 也要保留。`.godot/` 是本地导入缓存，在新机器上由编辑器生成。

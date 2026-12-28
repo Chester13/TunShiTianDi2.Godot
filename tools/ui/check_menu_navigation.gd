@@ -334,7 +334,7 @@ func battle_check():
 	check(field.current.extra.units[field.current.pos].get("all", false), "target entire team")
 	await dock_check("all_targets")
 	if render and ui.touch.visible:
-		var point: Vector2 = field.get_global_transform() * field.Painter.ALL_TARGETS.get_center()
+		var point: Vector2 = field.get_global_transform() * field.paint.all_targets_rect().get_center()
 		var pad = ui.touch
 		check(not pad._captures(point, pad._hit(point)), "all-targets button outside B center")
 		for pressed in [true, false]:

@@ -479,13 +479,14 @@ func _texts(chinese: Chinese):
 				panel = rect
 			check(panel == rect, "constant dialogue frame")
 			if pixel:
-				var ratio: float = ui.screen.scale.x
-				var expected_font := chinese.pixel_font() if ratio >= 1. else chinese.smooth_font()
+				var ratio: float = ui.box.get_global_transform().get_scale().x
+				var grid := (
+					ratio >= 1. and (root.size.x > root.size.y * 1.6 or Chinese.pixel_scale(ratio) >= 1.8)
+				)
+				var expected_font := chinese.pixel_font() if grid else chinese.smooth_font()
 				check(ui.words.get_theme_font("font") == expected_font, "dialogue glyph set")
 				var height: float = ui.words.get_theme_font_size("font_size") * ui.words.scale.x * ratio
-				var expected := (
-					16 * floori(ratio * 2. + .00001) if ratio >= 1. else floori(32. * ratio + .00001)
-				)
+				var expected := 16 * floori(ratio * 2. + .00001) if grid else floori(32. * ratio + .00001)
 				check(is_equal_approx(height, expected), "physical dialogue size " + str(height))
 				for line in ui.words.text.split("\n"):
 					check(

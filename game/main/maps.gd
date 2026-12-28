@@ -101,6 +101,7 @@ func use_perspective() -> bool:
 
 
 const MobileSurface = preload("res://game/rendering/mobile_surface.gd")
+var split_flat := MobileSurface.split_flat()
 var mobile_world: MobileSurface
 const PaperStage = preload("res://game/paper/stage.gd")
 var paper: PaperStage
@@ -248,7 +249,7 @@ func _setup_rendering() -> void:
 		add_child(mobile_world)
 		landscape.reparent(mobile_world.buffer, false)
 		get_viewport().size_changed.connect(_world_resized)
-	mat.shader = MobileSurface.FLAT if mobile_world else preload("res://game/rendering/land.gdshader")
+	mat.shader = MobileSurface.FLAT if split_flat else preload("res://game/rendering/land.gdshader")
 	add_world(map_shadows)
 	mat.set_shader_parameter("shadow_map", map_shadows.get_texture())
 	landscape.material = mat
@@ -624,7 +625,7 @@ func _load_map_layers(entry: Dictionary, art: Dictionary) -> void:
 	# 通行格和显示格可共用图像。先还原通行格上的事件和宝箱，再取显示层。
 	grid = map_library.images.image(entry.grid).duplicate()
 	story_pages.apply_to(grid, entry.key, story_mask)
-	if mobile_world:
+	if split_flat:
 		var shader := MobileSurface.OUTDOOR
 		if on_mountain():
 			shader = MobileSurface.RIDGE
@@ -705,7 +706,7 @@ func _bind_tile_textures(entry: Dictionary, art: Dictionary, tiles: MapLibrary.A
 			mountain_clouds = ImageTexture.create_from_image(
 				map_library.images.image("rims/65.png").get_region(Rect2i(0, 0, 16, 15))
 			)
-		if mobile_world:
+		if split_flat:
 			# 65、66、68 的邻屏已含相同的云页。其余山道只取云页，不打开邻屏延展。
 			if not pass_rim:
 				mat.set_shader_parameter("map_rim", mountain_clouds)

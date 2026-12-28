@@ -1,5 +1,6 @@
 extends "res://game/battle/battle_paint.gd"
 const Hit = preload("res://game/ui/field_input.gd").Hit
+const Layout = preload("res://game/ui/view_layout.gd")
 ## 行军页与一代的 1920×1080 设计坐标等比，二代无兵粮，资源栏只显示实际数值。
 const RIGHT := Rect2(982, 60, 198, 373)
 const TEAM := Rect2(767, 87, 173, 133)
@@ -43,6 +44,39 @@ const STORY_ITEM_HINTS := {
 }
 const HEALING_HINTS := {84: 100, 85: 500, 86: 1000, 87: 4500, 89: 1000, 90: 4500}
 
+var compact_overview := false
+var compact_settings := false
+
+
+func page_width(control, view: Vector2) -> float:
+	compact_overview = false
+	compact_settings = false
+	if view.x > view.y * 1.6:
+		return Layout.DESIGN.x
+	var page: Dictionary = control.current
+	if (
+		control.pages[0].id == "root"
+		and (
+			page.id in ["root", "team", "arts"]
+			or (page.id == "members" and page.extra.ids == control.s.order)
+		)
+	):
+		compact_overview = true
+		return Layout.FC_WIDTH
+	if page.id in ["config", "mapping", "settings"]:
+		compact_settings = true
+		return 912.
+	if page.id in ["inspect", "enemy_detail", "officer", "enemy_book"]:
+		return 1184.
+	if (
+		page.id
+		in ["order", "slots", "equip", "wear", "magic", "packs", "bag", "offers", "withdraw", "deposit"]
+	):
+		return 1120.
+	if page.id in ["confirm", "notice"] and not page.extra.get("story", false) and not control.ui.box.visible:
+		return 1120. if control.pages[0].id in ["slots", "market"] else Layout.FC_WIDTH
+	return Layout.DESIGN.x
+
 
 func render(control):
 	s = army.state
@@ -52,7 +86,7 @@ func render(control):
 		var choosing: bool = not p.rows.is_empty()
 		if ui.inn.counter if p.id == "inn" else (choosing or ui.training.line in [0x99, 0x41, 0x9c, 0x9d]):
 			var bounds: Rect2 = ui.ui.box.choice_bounds()
-			choices(bounds, ["是", "否"], p.pos, choosing, 2, 30, true)
+			_dialogue_choices(bounds, ["是", "否"], choosing, 2, true)
 			var x := bounds.end.x - 227.
 			var y: float = bounds.position.y - ui.ui.box.cash_offset()
 			frame(x, y, 227, 70)
@@ -64,16 +98,15 @@ func render(control):
 		return
 	if p.extra.has("greeting"):
 		# 与训练所、客栈共用对白锚点。四项菜单多留一行，底边仍与对白齐平。
-		var bounds: Rect2 = ui.ui.box.choice_bounds()
-		bounds.size.x = 227
+		var bounds: Rect2 = ui.ui.box.choice_bounds(227.)
 		if p.rows.size() == 4:
-			bounds = bounds.grow_side(SIDE_TOP, 42)
-		choices(bounds, p.rows, p.pos, true, 4, 27)
+			bounds = bounds.grow_side(SIDE_TOP, 42. * ui.ui.box.scale.x)
+		_dialogue_choices(bounds, p.rows, true, 4)
 		return
 	if p.extra.get("story", false) or p.extra.get("record_question", false):
 		# 右侧选项框与对白框等高，保留说话人和整页台词。
 		if ui.visible_letters() < 0:
-			choices(ui.ui.box.choice_bounds(), p.rows, p.pos)
+			_dialogue_choices(ui.ui.box.choice_bounds(), p.rows)
 		return
 	if ui.combat:
 		if p.id == "inspect":
@@ -118,7 +151,7 @@ func render(control):
 		choices(Rect2(494, 327, 292, 67 * p.rows.size() + 28), p.rows, p.pos)
 		return
 	elif p.id in ["config", "settings", "mapping"]:
-		if not ui.home_load:
+		if not ui.home_load and not compact_settings:
 			commands()
 		settings()
 	elif (
@@ -140,6 +173,12 @@ func render(control):
 		facility()
 	if ui.info and p.id not in ["equip", "wear", "magic"]:
 		msg(ui.info, 648)
+
+
+func _dialogue_choices(bounds: Rect2, rows: Array, active := true, cap := 8, pinned := false):
+	choice_scale = ui.ui.box.scale.x
+	choices(bounds, rows, p.pos, active, cap, 27 if cap == 4 else 30, pinned)
+	choice_scale = 1.
 
 
 func resources():
@@ -229,6 +268,9 @@ func stage_name(state: Dictionary) -> String:
 
 
 func overview():
+	if compact_overview:
+		_handheld_overview()
+		return
 	frame(100, 60, 867, 600)
 	var id: int = army.leader()
 	face(180, 108, id, 134)
@@ -313,6 +355,87 @@ func overview():
 	if p.id == "members":
 		var title: String = {"部将": "查看部将", "装备": "为谁装备？"}.get(p.title, p.title)
 		text(508, 174, 239 if team else 421, title, 26, GOLD, 2)
+
+
+func _handheld_overview() -> void:
+	var width := roundi(Layout.span(ui.get_viewport_rect().size)) - 36
+	var x := 640 - width / 2
+	var right := x + width
+	var leader: int = army.leader()
+	frame(x, 18, width, 148)
+	face(x + 19, 36, leader, 112)
+	text(x + 152, 61, 160, "大将", 26, DIM)
+	text(x + 152, 120, 180, member_label(leader))
+	if ui.pages.size() > 1 and ui.pages[1].id in ["team", "arts"]:
+		var sub: Dictionary = ui.pages[1]
+		choices(Rect2(right - 211, 28, 196, 128), sub.rows, sub.pos, p.id == sub.id)
+	elif p.id == "members":
+		text(x + 333, 91, width - 361, p.title, 30, GOLD, 2)
+	else:
+		var chapter: String = ui.ui.wu.area_title() if ui.ui.wu.active else chapter_label(s)
+		var clue: String = ui.ui.wu.objective() if ui.ui.wu.active else ui.ui.campaign.goal()
+		if not ui.ui.wu.active:
+			chapter += " · " + ui.host.maps[ui.host.index].name
+			clue = clue.get_slice(" · ", 0) if clue.contains(" · ") or s.chapter == 1 else ""
+		text(x + 333, 61, width - 360, chapter, 27, GOLD, 2)
+		if not clue.is_empty():
+			text(x + 333, 120, width - 360, clue if ui.ui.wu.active else "线索　" + clue, 25, DIM, 2)
+	var side_space := ceili((width + 36.) * .132) - 18 if ui.ui.touch.visible else 0
+	var commands_x := right - 174 - side_space
+	var rows: Array = ui.pages[0].rows
+	choices(
+		Rect2(commands_x, 178, 174, 390),
+		rows,
+		p.pos if p.id == "root" else ui.command,
+		p.id == "root",
+		rows.size()
+	)
+	var list_x := x + side_space
+	var list_width := commands_x - list_x - 12
+	frame(list_x, 178, list_width, 390)
+	var body := Rect2(list_x + 14, 191, list_width - 28, 364)
+	var count := maxi(1, s.order.size())
+	var name_width := mini(200, roundi(list_width * .39))
+	for i in s.order.size():
+		var k: int = s.order[i]
+		var hp: int = army.member(k).hp
+		var escort := k == Army.LADY
+		var area := row(body, i, count)
+		var y := area.get_center().y - (12. if count <= 5 else 0.)
+		var cap: int = army.maximum(k) if not escort else 1
+		var color := WHITE if escort or hp * 2 > cap else (RED if hp * 4 <= cap else GOLD)
+		if p.id == "members":
+			if p.pos == i:
+				cursor(area.position.x + 5, y)
+			hit(area, i)
+		text(list_x + 44, y, name_width, ("" if army.standing(k) or escort else "：") + member_label(k))
+		text(
+			list_x + 50 + name_width,
+			y,
+			list_width - name_width - 78,
+			"同行" if escort else ("阵亡" if not hp else "%d / %d" % [hp, cap]),
+			30,
+			color,
+			2
+		)
+		if count <= 5 and not escort:
+			gauge(
+				Rect2(list_x + 44, y + 24, list_width - 72, 11),
+				float(hp) / maxi(cap, 1),
+				Color(config.palette[0x25])
+			)
+	frame(x, 580, width, 124)
+	var cell := (width - 44) / 3
+	var advisor: String = army.who(s.advisor) if s.advisor else "未任命"
+	var keys := ["军师", "谋略", "阵形", "历练", "经验", "金钱"]
+	var values := [
+		advisor, "%d/%d" % [army.available(), army.capacity()], army.formation(), s.level, s.xp, s.gold
+	]
+	for i in 6:
+		var left := x + 22 + (i % 3) * cell
+		var y := 616 + (i / 3) * 51
+		text(left, y, 65, keys[i], 25, DIM)
+		text(left + 70, y, cell - 84, values[i], 26, WHITE, 2)
 
 
 func book_sprite(unit: Dictionary, x: int, y: int, scale: int):
@@ -503,6 +626,8 @@ func detail_values(stats: Dictionary, sp: int, inspecting: bool) -> Array:
 
 
 func detail(id: int, unit := {}):
+	var height: float = ui.get_viewport_rect().size.y / ui.get_global_transform().get_scale().y
+	row_spacing = clampf(height / 720., 1., 1.5)
 	var enemy: bool = not unit.is_empty() and unit.side == 1
 	var raw: Dictionary = unit if unit.has("wu_id") else army.officer(id)
 	var stats: Dictionary = army.stats(id) if unit.is_empty() else unit
@@ -538,10 +663,11 @@ func detail(id: int, unit := {}):
 		var y := 87 + i * 47
 		text(451, y, 65, ["武力", "智力", "速度", "攻击", "防御", "谋略"][i], 26, DIM)
 		text(514, y, 65, values[i], 26, WHITE, 2)
-		ui.draw_rect(Rect2(596, y - 8, 195, 16), Color("4e4b4b"))
-		ui.draw_rect(Rect2(596, y - 8, 195 * minf(1., values[i] / 255.), 16), Color("e7a24a"))
+		ui.draw_rect(Rect2(596, page_y(y) - 8, 195, 16), Color("4e4b4b"))
+		ui.draw_rect(Rect2(596, page_y(y) - 8, 195 * minf(1., values[i] / 255.), 16), Color("e7a24a"))
 	_detail_gear(id, unit, enemy, collected)
 	_detail_skills(id, unit, raw, enemy, collected)
+	row_spacing = 1.
 
 
 func _detail_gear(id: int, unit: Dictionary, enemy: bool, collected: bool) -> void:
@@ -609,8 +735,9 @@ func _detail_skills(id: int, unit: Dictionary, raw: Dictionary, enemy: bool, col
 	if p.rows.size() > 1:
 		cursor(57, 360, "left", 12, 21)
 		cursor(1209, 360)
-		hit(Rect2(0, 30, 80, 660), Hit.PREVIOUS)
-		hit(Rect2(1200, 30, 80, 660), Hit.NEXT)
+		var margin := maxi(0, ceili(-ui.get_global_position().x / ui.get_global_transform().get_scale().x))
+		hit(Rect2(margin, 30, 80 - margin, 660), Hit.PREVIOUS)
+		hit(Rect2(1200, 30, 80 - margin, 660), Hit.NEXT)
 
 
 func _enemy_column(x: int, width: int, caption: String) -> void:
@@ -654,13 +781,14 @@ func _enemy_drops(preview: Battle.DropPreview, slot: int) -> void:
 
 	# 北伐补判属于全队，列在三栏下方，不改变切换武将时的面板位置。
 	if preview.late_rate > 0.:
-		text(24, 697, 144, "全队额外掉落", 22, GOLD, 1)
-		text(180, 697, 240, "普通掉落全空时才判定", 22, DIM, 1)
-		text(430, 697, 120, "每件 " + _drop_percent(preview.late_rate), 22, GOLD, 1)
+		var margin := 50 if row_spacing > 1. else 0
+		text(24 + margin, 697, 144, "全队额外掉落", 22, GOLD, 1)
+		text(180 + margin, 697, 240, "普通掉落全空时才判定", 22, DIM, 1)
+		text(430 + margin, 697, 120, "每件 " + _drop_percent(preview.late_rate), 22, GOLD, 1)
 		var names := PackedStringArray()
 		for item in Battle.LATE_GEAR:
 			names.append(army.item(item).name)
-		text(564, 697, 696, "　".join(names), 22, WHITE, 1)
+		text(564 + margin, 697, 696 - 2 * margin, "　".join(names), 22, WHITE, 1)
 
 
 func lessons(x: int, w: int, caption: String, entries: Array, columns: int):
@@ -1546,7 +1674,7 @@ func _counter_hint(prompt: String) -> void:
 
 
 func settings():
-	var dx := 106 if ui.home_load else 0
+	var dx := 106 if ui.home_load or compact_settings else 0
 	var height := mini(490, 88 * p.rows.size())
 	var body_height := height + 33 if ui.home_load else 523
 	var top := roundi((720 - 77 - body_height) * .5)
@@ -1586,4 +1714,5 @@ func settings():
 				text(574 + dx, y, 264, "..." if ui.listening == i else label, 27, color, 1)
 			if p.pos == i:
 				cursor(244 + dx, y)
-		hit(rect, i)
+		# 窄屏设置页两边是空白及虚拟键区域，双指唤回时首个触点不能误切全屏。
+		hit(rect.grow_individual(-100., 0., -100., 0.) if compact_settings and p.id != "config" else rect, i)
