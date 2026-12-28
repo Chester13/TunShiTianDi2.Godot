@@ -12,9 +12,12 @@ godot --headless --path . --script res://tools/check_special_gear.gd
 godot --headless --path . --script res://tools/check_chapter_two.gd
 godot --headless --path . --script res://tools/check_march_assist.gd
 godot --headless --path . --script res://tools/check_battle_drops.gd
-godot --headless --path . --script res://tools/check_time_rift.gd
+godot --headless --path . --script res://tools/check_time_rift.gd -- --all-rosters
+godot --headless --path . --script res://tools/check_time_rift.gd -- --hant
 godot --headless --path . --script res://tools/check_wu_campaign.gd
 ```
+
+无限信检查会从郑玄的信开始验证原件交接、各处回信、拒绝后重邀、队伍名额与存读档。`--all-rosters` 另测柴桑三人依次入队和其他十一人分别取舍的 8,192 种组合。`--hant` 用繁体界面复查。第四、五、六章脚本可加 `-- --rift` 验证相关主线分支。
 
 建议使用独立测试用户目录运行检查，避免测试写入日常使用的设置和进度。章节脚本从 `check_chapter_one.gd` 到 `check_chapter_six.gd`，会设置剧情起点或队伍状态，适合回归验证。各检查包含交叉场景，不能将断言数视为独立的通关次数。
 
