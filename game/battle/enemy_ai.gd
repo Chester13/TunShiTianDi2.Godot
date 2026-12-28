@@ -91,9 +91,9 @@ func choose(battle, u: Dictionary) -> Dictionary:
 	own = b.buffs[1]
 	other = b.buffs[0]
 	allies = b.live(1)
-	foes = b.attack_targets(0)
+	foes = b.live(0)
 	if foes.is_empty():
-		return b.choice("hit") if b.live(0).is_empty() else b.choice("guard")
+		return b.choice("hit")
 	best = b.choice("guard")
 	can_cast = b.army.available() > 0
 	assess_threats()
@@ -267,7 +267,6 @@ func spell_power(k: int, v: Dictionary, count: int) -> int:
 func damage_spell(k: int):
 	var total := 0.0
 	var group: bool = k <= 15 and foes.size() > 1
-	var count: int = b.live(0).size() if group else 1
 	for v in foes:
 		if v.status.has(46):
 			group = false
@@ -277,7 +276,7 @@ func damage_spell(k: int):
 			continue
 		consider(p * pressure(v, spell_power(k, v, 1), true), v, k)
 		if group:
-			total += p * pressure(v, spell_power(k, v, count), false)
+			total += p * pressure(v, spell_power(k, v, foes.size()), false)
 	if group:
 		consider(total, {"all": true, "side": 0, "hp": 1}, k)
 

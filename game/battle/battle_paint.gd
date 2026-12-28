@@ -20,7 +20,6 @@ const PORTRAIT_SIZE := 156.
 const REPORT_STEP := 38.
 const DAMAGE_INK := Color("ff5252")
 const RECOVERY_INK := Color("53ed82")
-const REVIVAL_HINT := "复活回兵400，本回合免受攻击"
 const SPELL_HINTS := {
 	31: "减轻我军受到的计策伤害",
 	32: "免受敌军普通攻击",
@@ -719,8 +718,6 @@ func _draw_battle_hint(menu: Dictionary, spells: bool, x: int, room: int) -> voi
 
 func _combat_item_hint(k: int) -> String:
 	match k:
-		0x62:
-			return REVIVAL_HINT
 		0x71:
 			return "孔明在赤壁借东南风"
 		0x6a:
@@ -744,10 +741,8 @@ func item_hint(k: int) -> String:
 
 
 func combat_spell_hint(k: int, u: Dictionary) -> String:
-	if k == 52:
-		return REVIVAL_HINT
 	# 恢复、招魂和布阵不经过命中判定。行军菜单也不受上一战影响。
-	if (k <= 15 or k > 30) and ui.fight.battle_blocks_spell(k):
+	if (k <= 15 or (k > 30 and k != 52)) and ui.fight.battle_blocks_spell(k):
 		return "此战该计策无效"
 	if k in [41, 42]:
 		if ui.fight.fixed < 0:

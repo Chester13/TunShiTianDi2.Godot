@@ -81,7 +81,7 @@ static func choose(battle, actor: Dictionary) -> Dictionary:
 	var spell_id := spell(battle, actor)
 	var target: Dictionary = battle.automatic_target(0)
 	if actor.id == 14:
-		target = ambush(actor.id, battle.attack_targets(0), target)
+		target = ambush(actor.id, battle.live(0), target)
 	if not spell_id:
 		return battle.choice("hit", target)
 	if battle.rules.enemyTarget[spell_id] == 1:

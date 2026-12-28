@@ -89,11 +89,8 @@ func siege():
 	expect(paint.combat_spell_hint(42, a), "敌军没有城防", "field")
 	b.fixed = 41
 	expect(paint.combat_spell_hint(1, a), "此战该计策无效", "attack restriction")
-	for spell in [16, 21, 30]:
+	for spell in [16, 21, 30, 52]:
 		expect(paint.combat_spell_hint(spell, a), paint.spell_hint(spell, a), "unaffected command")
-	expect(paint.combat_spell_hint(52, a), "复活回兵400，本回合免受攻击", "battle revival spell")
-	expect(paint._combat_item_hint(0x62), paint.combat_spell_hint(52, a), "battle revival item")
-	expect(paint.spell_hint(52, a), "复活一位武将，恢复 400 兵力", "field revival has no protection")
 
 
 func details():
