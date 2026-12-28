@@ -10,6 +10,7 @@ const DEFAULT_PAD := [
 	JOY_BUTTON_B
 ]
 const BASE_KEYS := [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_X]
+const DIRECTIONS := [&"ui_up", &"ui_down", &"ui_left", &"ui_right"]
 
 const TWO_COLUMNS := ["battle", "action", "spell", "consume"]
 const VERTICAL := [KEY_W, KEY_S, KEY_UP, KEY_DOWN]
@@ -47,6 +48,21 @@ static func read_binding(cfg: ConfigFile, device: String, fallback: Array) -> Ar
 
 static func reserved_key(code: int) -> bool:
 	return code == 0 or code in RESERVED_KEYS or (code >= KEY_F1 and code <= KEY_F12)
+
+
+static func sync_pad_directions(pad: Array) -> void:
+	# 行军和自由镜头还会读取 Godot 的方向动作。只替换手柄按钮，保留方向键和左摇杆。
+	for i in DIRECTIONS.size():
+		var action: StringName = DIRECTIONS[i]
+		var button := InputEventJoypadButton.new()
+		button.device = -1
+		button.button_index = pad[i]
+		if InputMap.action_has_event(action, button):
+			continue
+		for event in InputMap.action_get_events(action):
+			if event is InputEventJoypadButton:
+				InputMap.action_erase_event(action, event)
+		InputMap.action_add_event(action, button)
 
 
 static func supported(event: InputEvent) -> bool:

@@ -970,12 +970,19 @@ func _input(event: InputEvent) -> void:
 			_toggle_directory()
 			return
 	if not panel.visible:
-		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
+		if (
+			event is InputEventKey and event.pressed and not event.echo
+			and event.keycode == KEY_F1 and front.field.listening < 0
+		):
 			front.toggle_touch()
 			get_viewport().set_input_as_handled()
 			return
-	if not panel.visible and front.handle(event):
-		return
+		if front.handle(event):
+			return
+		# 方向由行军逐帧读取，已映射的按键不能再触发原始快捷键。
+		if event is InputEventKey and event.keycode in front.field.mapping:
+			get_viewport().set_input_as_handled()
+			return
 	if front.wu.active and not (event is InputEventKey and event.keycode == KEY_F9):
 		return
 	if event is InputEventKey and event.pressed and !event.echo:
@@ -1122,9 +1129,10 @@ func _process(dt):
 	people.advance(self, dt)
 	if fly:
 		var v := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+		var keys := front.field.mapping
 		v += Vector2(
-			int(Input.is_key_pressed(KEY_D)) - int(Input.is_key_pressed(KEY_A)),
-			int(Input.is_key_pressed(KEY_S)) - int(Input.is_key_pressed(KEY_W))
+			int(Input.is_key_pressed(keys[3])) - int(Input.is_key_pressed(keys[2])),
+			int(Input.is_key_pressed(keys[1])) - int(Input.is_key_pressed(keys[0]))
 		)
 		pos = (pos + v.normalized() * dt * 210).clamp(
 			Vector2.ZERO, Vector2(grid.get_size() * 16) - Vector2.ONE

@@ -165,6 +165,7 @@ func _apply_prefs(cfg: ConfigFile):
 	touch_layout = ui.touch.Geometry.read(cfg.get_value("ui", "touch_layout", {}))
 	mapping = MenuInput.read_binding(cfg, "keyboard", mapping)
 	pad = MenuInput.read_binding(cfg, "controller", pad)
+	MenuInput.sync_pad_directions(pad)
 	encounters = cfg.get_value("ui", "encounters", true)
 	var march_pref = cfg.get_value("ui", "fast_march", false)
 	fast_march = march_pref is bool and march_pref
@@ -1091,48 +1092,64 @@ func preference_config() -> ConfigFile:
 	return cfg
 
 
-func save_prefs():
+func save_prefs() -> bool:
 	if prefs and preference_config().save(prefs) != OK:
 		alert("设置未写入，请检查目录权限")
+		return false
+	return true
+
+
+func _save_bindings(keys: Array, buttons: Array, message: String) -> void:
+	var previous_keys := mapping
+	var previous_pad := pad
+	mapping = keys
+	pad = buttons
+	if not save_prefs():
+		mapping = previous_keys
+		pad = previous_pad
+		return
+	MenuInput.sync_pad_directions(pad)
+	alert(message if prefs else "按键仅本次生效")
 
 
 func begin_bind(index: int):
-	if index == 6:
-		mapping = DEFAULT_KEYS.duplicate()
-		pad = DEFAULT_PAD.duplicate()
-		save_prefs()
-		alert("已恢复默认按键")
+	if index == KEY_NAMES.size():
+		_save_bindings(DEFAULT_KEYS.duplicate(), DEFAULT_PAD.duplicate(), "已恢复默认按键")
 	else:
+		menu_pad.clear()
 		listening = index
-		alert("请按下新的按键，Esc 取消")
+		alert("请按新键，Esc 或手柄返回键取消" if device == 0 else "请按下手柄按键，Esc 取消")
 
 
 func mapped_key(event: InputEvent) -> InputEvent:
 	var keyboard := event is InputEventKey
 	var controller := event is InputEventJoypadButton
 	if listening >= 0:
-		if keyboard and event.pressed and event.keycode == KEY_ESCAPE:
+		if not (keyboard or controller) or not event.pressed or event.is_echo():
+			return null
+		# 手柄录入时返回键本身也要能重新分配。
+		if (
+			(keyboard and event.keycode == KEY_ESCAPE)
+			or (controller and device == 0 and event.button_index == pad[5])
+		):
 			listening = -1
 			alert("")
 			return null
-		if (
-			not ((device == 0 and keyboard) or (device == 1 and controller))
-			or not event.pressed
-			or event.is_echo()
-		):
+		if keyboard != (device == 0):
 			return null
 		var code: int = event.keycode if keyboard else event.button_index
 		if keyboard and MenuInput.reserved_key(code):
 			alert("此键已有固定用途，请换一个按键")
 			return null
-		var values := mapping if keyboard else pad
+		var keys := mapping.duplicate()
+		var buttons := pad.duplicate()
+		var values := keys if keyboard else buttons
 		var old := values.find(code)
 		if old >= 0:
 			values[old] = values[listening]
 		values[listening] = code
 		listening = -1
-		save_prefs()
-		alert("已保存按键")
+		_save_bindings(keys, buttons, "已保存按键")
 		return null
 	if ui.mode in [ui.Mode.MENU, ui.Mode.BOOK, ui.Mode.COMMAND, ui.Mode.ATTRACT]:
 		if event is InputEventJoypadMotion:
