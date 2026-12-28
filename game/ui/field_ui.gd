@@ -785,6 +785,9 @@ func equipment(id: int, sel := 0):
 		func(i):
 			if i < 2:
 				army.equip_set(id, i == 0)
+				if i == 0:
+					current.pos = 2  # 武器栏，左右可直接切换武将。
+					current.extra.header = 0
 				alert("已穿戴最强装备" if not i else "已全部卸下")
 			else:
 				slot_choices(id, i - 2),
