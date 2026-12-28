@@ -175,12 +175,9 @@ func _touch_key(code: Key, echo: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not Bindings.supported(event):
-		get_viewport().set_input_as_handled()
-		return
 	if not touch or _attached:
 		return
-	if touch.capture(event):
+	if touch.capture(event) or not Bindings.supported(event):
 		get_viewport().set_input_as_handled()
 		return
 	var translated := (
@@ -191,12 +188,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _handle(event: InputEvent) -> void:
-	var pressed: bool = event is InputEventKey and event.pressed and not event.echo
-	var tap := Bindings.tap(event)
-	if not pressed and not tap:
+	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	var key: int = event.keycode if pressed else 0
-	var confirm := key in ACCEPT or key == KEY_SPACE or tap
+	var key: Key = event.keycode
+	var confirm := key in ACCEPT or key == KEY_SPACE
 	var back := key in BACK
 	if _pending == Action.NONE or back:
 		ticks = 0.

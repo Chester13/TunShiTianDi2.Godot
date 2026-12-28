@@ -3,7 +3,6 @@ extends "res://game/wu/wu_stages.gd".Part
 const Stage = preload("res://game/wu/wu_stages.gd")
 const Army = preload("res://game/state/army.gd")
 const Archive = preload("res://game/wu/wu_archive.gd")
-const Hit = preload("res://game/ui/field_input.gd").Hit
 const PAGE := 7
 var field:
 	get:
@@ -136,13 +135,11 @@ func draw(ink, page: Dictionary):
 		var label: String = page.rows[i]
 		var shade: Color = ink.DIM if label == "？？？" else (ink.GOLD if i == pos else ink.WHITE)
 		ink.text(140, y, 226, label, 29, shade)
-		ink.hit(Rect2(97, y - 27, 316, 54), i)
 	ink.line(109, 588, 294)
 	if page.rows.size() > PAGE:
 		ink.pager(255, 621, PAGE, 148)
 	else:
 		ink.text(100, 621, 312, "取消　返回", 25, ink.DIM, 1)
-		ink.hit(Rect2(97, 593, 316, 60), Hit.BACK)
 	match page.id:
 		"wu_route":
 			stage_info(ink, pos)

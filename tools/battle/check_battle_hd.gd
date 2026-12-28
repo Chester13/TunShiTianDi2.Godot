@@ -526,17 +526,17 @@ func run():
 		var tap_point := InputEventScreenTouch.new()
 
 		tap_point.pressed = true
-		# 点实际第四排敌人的躯干，不能把 16:9 的固定坐标当作窄屏触点。
+		# 点实际第四排敌将，确认不会改变目标。
 		var card: ColorRect = stage.units[8]
 		tap_point.position = card.get_global_transform_with_canvas() * (card.pivot_offset - Vector2(0, 24))
 		app._input(tap_point)
-		check(
-			(
-				field.current.id == "inspect"
-				and is_same(field.current.extra.units[field.current.pos], field.fight.sides[1][3])
-			),
-			"finger selects exact soldier"
-		)
+		tap_point.pressed = false
+		app._input(tap_point)
+		check(field.current.id == "target" and field.current.pos == 2, "touching soldier cannot inspect")
+		ui.touch_key(KEY_RIGHT, false)
+		ui.touch_key(KEY_DOWN, false)
+		ui.touch_key(KEY_ENTER, false)
+		check(field.current.id == "inspect" and is_same(field.current.extra.units[field.current.pos], field.fight.sides[1][3]), "pad selects exact soldier")
 		key(KEY_X)
 		key(KEY_X)
 		check(

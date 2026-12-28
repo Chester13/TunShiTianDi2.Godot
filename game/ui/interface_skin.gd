@@ -171,12 +171,6 @@ func gauge(rect: Rect2, fraction: float, ink: Color, enemy := false, edge := 0.,
 	ui.draw_texture_rect_region(tex, rect, source)
 
 
-func hit(bounds: Rect2, index: int):
-	bounds.position.y = page_y(bounds.position.y)
-	bounds.size.y *= row_spacing
-	ui.areas.append([bounds, index])
-
-
 func row(bounds: Rect2, i: int, count: int) -> Rect2:
 	var h := bounds.size.y / count
 	return Rect2(bounds.position.x, bounds.position.y + i * h, bounds.size.x, h)
@@ -191,8 +185,6 @@ func choices(bounds: Rect2, rows: Array, selected: int, active := true, cap := 8
 	var inner := bounds.grow(-13)
 	for i in range(first, first + count):
 		var r := row(inner, i - first, count)
-		if active:
-			hit(r, i)
 		if i == selected and (active or pinned):
 			cursor(r.position.x, r.get_center().y)
 		var ink := GOLD if i == selected and not active and not pinned else WHITE

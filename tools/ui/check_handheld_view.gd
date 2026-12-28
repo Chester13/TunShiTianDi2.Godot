@@ -53,7 +53,7 @@ func render_at(dim: Vector2i, tag := ""):
 	check(root.size == dim and root.get_texture().get_size() == Vector2(dim), "native " + str(dim))
 	var area := Rect2(Vector2.ZERO, Vector2(dim)).grow(1.)
 	if field.visible:
-		for hit in field.areas:
+		for hit in field.touch_options:
 			check(area.encloses(field.get_global_transform() * hit[0]), "hit area " + tag + str(dim))
 	if ui.box.visible:
 		var box: Rect2 = ui.box.get_global_rect()
@@ -300,18 +300,18 @@ func run():
 		check(right.x - left.x > measured[dim].x + 56. * ui.screen.scale.x, "space for cursor")
 		for slot in [0, 4, 5, 8, 9]:
 			var card: ColorRect = stage.units[slot]
+			var pos: int = field.current.pos
 			var tap := InputEventScreenTouch.new()
-			tap.pressed = true
 			tap.position = card.get_global_transform_with_canvas() * (card.pivot_offset - Vector2(0, 24))
-			app._input(tap)
-			check(
-				(
-					field.current.id == "inspect"
-					and field.current.pos == slot % 5
-					and field.current.extra.units[0].side == slot / 5
-				),
-				"physical target " + str(slot)
-			)
+			for down in [true, false]:
+				tap.pressed = down
+				app._input(tap)
+			check(field.current.id == "target" and field.current.pos == pos, "ignore direct target " + str(slot))
+			ui.touch_key(KEY_LEFT if slot < 5 else KEY_RIGHT, false)
+			for step in wrapi(slot % 5 - field.current.pos % 5, 0, 5):
+				ui.touch_key(KEY_DOWN, false)
+			ui.touch_key(KEY_ENTER, false)
+			check(field.current.id == "inspect" and field.current.pos == slot % 5 and field.current.extra.units[0].side == slot / 5, "pad target " + str(slot))
 			if field.current.id == "inspect":
 				if slot == 5:
 					await render_at(dim, "inspect")

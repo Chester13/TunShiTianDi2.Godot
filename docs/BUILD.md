@@ -33,7 +33,7 @@ godot --headless --path . --script res://tools/battle/check_battle_modifiers.gd
 
 ## 掌机画面检查
 
-用图形窗口依次检查十组分辨率，覆盖 1∶1、4∶3、3∶2、16∶10 和 16∶9。脚本会核对行军和战斗人物原帧、对白、武将间距、满兵力条宽度及触屏选将。加 `--output` 可保存原尺寸截图。
+用图形窗口依次检查十组分辨率，覆盖 1∶1、4∶3、3∶2、16∶10 和 16∶9。脚本会核对行军和战斗人物原帧、对白、武将间距、满兵力条宽度，以及直接点选武将无效、用方向键和 A 键选将有效。加 `--output` 可保存原尺寸截图。
 
 ```sh
 godot --path . --script res://tools/ui/check_handheld_view.gd -- --output=res://build/handheld/desktop

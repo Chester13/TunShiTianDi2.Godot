@@ -443,13 +443,6 @@ func _draw_target_marker(
 	var enemy := side == 1
 	var direction := -1 if enemy else 1
 	var extra: int = ui.ui.battlefield.head_extra
-	for choice in p.extra.units.size():
-		if is_same(p.extra.units[choice], unit):
-			# 查看、攻击和施计都能点到长条末端，左右半场的触摸范围不重叠。
-			var edge := maxi(148, ceili(ui.ui.battlefield.inset) + 8)
-			var up := 6 - mini(5, ui.ui.battlefield.foot_gap)
-			hit(Rect2(640 if enemy else edge, y - up - extra, 640 - edge, 82 + extra), choice)
-			break
 	if is_same(unit, target) or (target.get("all", false) and target.side == side and standing):
 		var marker := Rect2(x + (57 + extra / 2) * direction, y - extra / 2, 48 if enemy else -48, 48)
 		ui.draw_texture_rect(icons.BattleTarget, marker, false)
@@ -492,7 +485,6 @@ func _draw_battle_panel(view: BattleFrame, chosen: Dictionary, target: Dictionar
 		frame(349, DOCK_Y, 582, DOCK_H)
 		text(360, 584, 560, ("敌军" if target.side else "我军") + "　" + target.title, 32, GOLD, 1)
 		text(360, 655, 560, "上下选将　左右换边　确定查看", 26, WHITE, 1)
-		hit(Rect2(349, DOCK_Y, 582, DOCK_H), p.pos)
 		return
 	var stage = ui.ui.battlefield
 	var menu: Dictionary = ui.pages[-2] if p.id == "target" else p
@@ -527,7 +519,6 @@ func _draw_battle_panel(view: BattleFrame, chosen: Dictionary, target: Dictionar
 			GOLD if target.get("all", false) else WHITE,
 			1
 		)
-		hit(all_rect, p.rows.size() - 1)
 
 
 func unit_face(x: float, y: float, unit: Dictionary, edge: float, framed := true):
@@ -626,8 +617,6 @@ func command_box(menu: Dictionary, crowded: bool) -> int:
 		var x: int = left + 24 + col * (i % 2)
 		var y: int = 552 + 48 * (i / 2)
 		var enabled: bool = ui.MenuInput.grid_enabled(ui, menu, i)
-		if enabled and p.id != "target":
-			hit(Rect2(x, y, col, 48), i)
 		if i == menu.pos and p.id != "target":
 			cursor(x + 18, y + 25)
 		var ink := GOLD if i == menu.pos and p.id == "target" else WHITE
@@ -658,8 +647,6 @@ func _draw_battle_list(menu: Dictionary, left: int, width: int) -> void:
 		var pos := row(Rect2(left + 13, 552, width - 26, 144), (i - first) / 2, 3)
 		pos.size.x /= 2
 		pos.position.x += (i % 2) * pos.size.x
-		if p.id != "target":
-			hit(pos, i)
 		var active: bool = i == menu.pos
 		if active and p.id != "target":
 			cursor(pos.position.x + 8, pos.get_center().y)

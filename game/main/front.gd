@@ -719,8 +719,7 @@ func refresh_touch():
 		style = field.Options.TouchStyle.HIDDEN
 	var layout: int = touch.Layout.FIELD
 	if mode == Mode.ATTRACT:
-		# 待机列传横跨画面两侧，隐藏本次显示，退出时仍按玩家原设置恢复。
-		style = field.Options.TouchStyle.HIDDEN
+		# 列传也只响应按键，保留玩家设置的虚拟键供随时返回。
 		layout = touch.Layout.ATTRACT
 	elif field.combat:
 		layout = touch.Layout.BATTLE
@@ -755,14 +754,14 @@ func touch_key(code: Key, echo: bool):
 	handle(event, true)
 
 
-# 关口等待可用任意按键跳过。等候孔明时只接受确认、取消和触屏。
+# 关口等待可用任意按键跳过。等候孔明时只接受确认和取消。
 func _disturbs_sleep(event: InputEvent) -> bool:
 	var any_press: bool = campaign.code == "31"
 	if event is InputEventKey:
 		if not event.pressed or event.echo:
 			return false
 		return any_press or event.keycode in ACCEPT or event.keycode in BACK
-	return field.MenuInput.tap(event)
+	return false
 
 
 func _handle_approach(event: InputEvent) -> void:
@@ -791,8 +790,7 @@ func handle(event: InputEvent, virtual := false) -> bool:
 		field.input_event(event)
 		get_viewport().set_input_as_handled()
 		return true
-	var tap: bool = field.MenuInput.tap(event)
-	if mode in [Mode.TITLE, Mode.MENU] and (tap or (event is InputEventKey and event.pressed)):
+	if mode in [Mode.TITLE, Mode.MENU] and event is InputEventKey and event.pressed:
 		title_screen.ticks = 0.
 	if (
 		busy()
@@ -810,13 +808,6 @@ func handle(event: InputEvent, virtual := false) -> bool:
 	if title_screen.visible:
 		title_screen.input_event(event)
 		get_viewport().set_input_as_handled()
-		return true
-	if tap and mode in [Mode.TITLE, Mode.TALK]:
-		get_viewport().set_input_as_handled()
-		if mode == Mode.TITLE:
-			home()
-		else:
-			advance_page()
 		return true
 	if mode == Mode.BOOK:
 		if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y:

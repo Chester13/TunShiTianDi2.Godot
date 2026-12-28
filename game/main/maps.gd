@@ -955,7 +955,10 @@ const Controls = preload("res://game/ui/field_input.gd")
 
 
 func _input(event: InputEvent) -> void:
-	# 同样约束地图目录和音频面板的内置控件。
+	# 虚拟键先接收原生触点，未命中的触点也不能传给菜单或系统控件。
+	if not panel.visible and front.mode != front.Mode.ENDING and front.touch.capture(event):
+		get_viewport().set_input_as_handled()
+		return
 	if not Controls.supported(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -969,9 +972,6 @@ func _input(event: InputEvent) -> void:
 	if not panel.visible:
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
 			front.toggle_touch()
-			get_viewport().set_input_as_handled()
-			return
-		if front.touch.capture(event):
 			get_viewport().set_input_as_handled()
 			return
 	if not panel.visible and front.handle(event):
