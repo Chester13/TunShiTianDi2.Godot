@@ -118,7 +118,8 @@ func leave(ids: Array, returned := false):
 		s.members.erase(str(id))
 		if s.advisor == id:
 			s.advisor = 0
-	# $EBDF 只撤出作战槽。物品留在原槽，陈登进槽 2 时承接朱灵的行装。
+	_return_departed_gear()
+	# $EBDF 暂离和指定交接仍保留原槽，例如陈登进槽 2 时承接朱灵的行装。
 	# 郑玄读 $6500 的开箱位，渡口读 $6300 的收信位，两者均不检查当前辎重。
 	ensure_active()
 
@@ -152,7 +153,27 @@ func remove_item(item: int) -> bool:
 	return false
 
 
-# 编成所和东征营地手动调将时交接行装，剧情调遣仍保留各人的装备和道具。
+func _return_rows(rows: Array):
+	for row in rows:
+		army.stash(row[0], row[1])
+	rows.clear()
+
+
+func _return_gear(id: int):
+	_return_rows(army.loadout(id))
+	_return_rows(army.bag(id))
+
+
+# 鲁肃辞行、庞统落凤坡退场。只搬实际留下的物品，保留空槽以免再招募时补发。
+func _return_departed_gear():
+	var bags: Dictionary = s.flags.get("left_gear", {})
+	if s.chapter >= 4 and bags.has("238") and not s.members.has("238"):
+		_return_rows(bags["238"])
+	if s.chapter == 6 and bags.has("15") and not s.members.has("15"):
+		_return_rows(bags["15"])
+
+
+# 编成所和东征营地手动调将时交接行装。
 func transfer(id: int, joining: bool, replenish_living: bool):
 	var source: Array = s.reserve if joining else s.order
 	var target: Array = s.order if joining else s.reserve
@@ -167,11 +188,7 @@ func transfer(id: int, joining: bool, replenish_living: bool):
 	else:
 		if s.advisor == id:
 			s.advisor = 0
-		army.equip_set(id, false)
-		var bag: Array = army.bag(id)
-		for row in bag:
-			army.stash(row[0], row[1])
-		bag.clear()
+		_return_gear(id)
 
 
 # 调遣只换行军槽，保留原来的兵力、携带物及装备。
@@ -258,9 +275,15 @@ func sync_story():
 			index = next.find(s.advisor)
 		next.remove_at(index if index >= 0 else next.size() - 1)
 	arrange(next, false)
+	# 读档也走这里，连同已在预备队的留守武将一起处理。清空实物后重复同步不会补发。
+	if not s.flags.has("wu"):
+		for id in s.reserve:
+			if Rules.long_post(s, id):
+				_return_gear(id)
 
 
 func restore_story():
+	_return_departed_gear()
 	# 旧版允许八个随队槽，追击败退还可能把东吴五将留在队中。
 	var f: Dictionary = s.flags
 	if (

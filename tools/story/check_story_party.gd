@@ -328,10 +328,74 @@ func full_party_checks():
 	check(f.s.order.back() == 8 and f.s.reserve.count(18) == 1, "recall Kongming first")
 
 
+func story_gear_checks():
+	setup_party(4, Four.Step.YIELD, [2, 3, 8])
+	army.bag(1).assign([[84, 3, false]])
+	army.loadout(1).assign([[8, 1, true]])
+	f.s.armory.clear()
+	c.set_stage(Four.Step.SEEK)
+	check(army.bag(1).is_empty() and army.loadout(1).is_empty(), "Liu Bei stays behind")
+	check(f.s.armory.has([84, 3, false]) and f.s.armory.has([8, 1, false]), "Liu Bei returns equipment")
+	c.roster.join(238)
+	army.bag(238).assign([[84, 6, false]])
+	c.set_stage(Four.Step.LAW)
+	c.roster.leave([238])
+	check(f.s.armory.has([84, 9, false]) and f.s.flags.left_gear["238"].is_empty(), "Lu Su returns supplies")
+	setup_party(6, Six.Step.SHU, [2, 3, 8, 9, 11, 15])
+	warp("00", 125, 168)
+	f.s.armory.assign([[84, 3, false]])
+	army.loadout(2).assign([[28, 1, true], [36, 1, true], [army.RED_HARE, 1, true, 4]])
+	army.bag(2).assign([[84, 9, false], [84, 2, false], [37, 1, false]])
+	army.loadout(3).assign([[18, 1, true], [36, 1, true]])
+	army.bag(3).assign([[84, 4, false]])
+	army.bag(9).assign([[84, 1, false]])
+	var other: Dictionary = army.member(9).duplicate(true)
+	c.roster.sync_story()
+	check(2 in f.s.reserve and army.RED_HARE in army.gear(2), "temporary Shu posting keeps gear")
+	f.s.flags.chapter_six = Six.Step.LUOFENG
+	f.s.flags.done_66 = true
+	army.bag(15).assign([[85, 2, false]])
+	c.roster.leave([15])
+	check(f.s.armory.has([85, 2, false]) and f.s.flags.left_gear["15"].is_empty(), "Luofeng returns supplies")
+	c.roster.fushui_relief()
+	c.set_stage(Six.Step.YAN)
+	check(army.worn(2, 0) == 28 and army.worn(3, 0) == 18, "relief keeps weapons")
+	c.set_stage(Six.Step.BEIFA)
+	check(army.bag(2).size() == 3 and army.bag(3).size() == 1, "keep bags until orders")
+	c.run([["flag", "north_done"]])
+	for id in [2, 3]:
+		check(id in f.s.reserve and army.loadout(id).is_empty() and army.bag(id).is_empty(), "clear post %d" % id)
+	for k in [28, 18, 37, army.RED_HARE]:
+		check(f.s.armory.has([k, 1, false]), "recover post item %d" % k)
+	check(f.s.armory.has([36, 2, false]) and f.s.armory.has([84, 18, false]), "merge both bags and armor")
+	check(army.member(9) == other, "unrelated officer untouched")
+	# 模拟旧档中两位已经留守，另有已退场武将的行囊仍封在原槽。
+	army.loadout(2).append([44, 1, true])
+	army.bag(3).append([84, 3, false])
+	f.s.flags.left_gear["15"] = [[85, 1, false]]
+	f.s.flags.left_gear["238"] = [[86, 1, false]]
+	record(9)
+	check(f.s.armory.has([44, 1, false]) and f.s.armory.has([84, 21, false]), "old reserve gear")
+	check(f.s.armory.has([85, 3, false]) and f.s.armory.has([86, 1, false]), "old detached gear")
+	var stock: Array = f.s.armory.duplicate(true)
+	c.roster.sync_story()
+	record(9)
+	c.roster.join(15)
+	check(army.bag(15).is_empty() and f.s.armory == stock, "no duplicate after reload or recruitment")
+	c.roster.join(4)
+	army.bag(4).append([84, 1, false])
+	f.s.flags.lu_dispatch = true
+	c.set_stage(Six.Step.WEI)
+	check(not army.bag(4).is_empty(), "Guan Xing retains gear until audience")
+	c.run([["flag", "lu_audience"]])
+	check(army.bag(4).is_empty() and f.s.armory.has([84, 22, false]), "Lu orders return gear")
+
+
 func flow():
 	c.new_game()
 	transfer_checks()
 	office_gear_checks()
+	story_gear_checks()
 	formation_checks()
 	full_party_checks()
 	if failures:

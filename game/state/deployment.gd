@@ -60,6 +60,23 @@ static func limit(s: Dictionary) -> int:
 	return int(office.front) if expedition(s) else int(office.maximum)
 
 
+# 长期留守与临时分兵分别处理。入蜀时关羽仍会随援军归队，不能提前收走他的行装。
+static func long_post(s: Dictionary, id: int) -> bool:
+	var f: Dictionary = s.flags
+	var stage: int = f.get("chapter_six", -1)
+	if id == 1:
+		return s.chapter >= 5 or (s.chapter == 4 and f.get("chapter_four", -1) >= Four.Step.SEEK)
+	if s.chapter != 6:
+		return false
+	var north: bool = stage > Six.Step.BEIFA or (stage == Six.Step.BEIFA and f.get("north_done", false))
+	if id in [2, 3] and north:
+		return true
+	# $BBD2 关兴在鲁城接令后才离队。兼容没有报讯步骤的旧档。
+	if id == 4 and stage >= Six.Step.WEI:
+		return stage > Six.Step.WEI or f.get("lu_audience", false) or not f.get("lu_dispatch", false)
+	return false
+
+
 static func stationed(s: Dictionary, id: int) -> bool:
 	var f: Dictionary = s.flags
 	# 平叛期间保留彩蛋吕布的兵力和装备，避免他在 52～55 战同时出现在双方。
@@ -95,18 +112,12 @@ static func stationed(s: Dictionary, id: int) -> bool:
 				s.chapter == 3 and (f.has("xu_post") or f.get("xu_left", false) or f.get("sword_seal", false))
 			)
 		)
-	if id == 1:
-		return s.chapter >= 5 or (s.chapter == 4 and f.get("chapter_four", -1) >= Four.Step.SEEK)
+	if long_post(s, id):
+		return true
 	if s.chapter != 6:
 		return false
-	var north: bool = stage > Six.Step.BEIFA or (stage == Six.Step.BEIFA and f.get("north_done", false))
-	if id in [2, 3] and north:
-		return true
 	if id in [2, 11] and stage in [Six.Step.SHU, Six.Step.LUOFENG] and not f.get("rein_done", false):
 		return true
-	# $BBD2 关兴在鲁城接令后才离队。兼容没有报讯步骤的旧档。
-	if id == 4 and stage >= Six.Step.WEI:
-		return stage > Six.Step.WEI or f.get("lu_audience", false) or not f.get("lu_dispatch", false)
 	if id == 8:
 		if stage == Six.Step.LUOFENG and not f.get("rein_done", false):
 			return true
