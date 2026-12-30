@@ -40,6 +40,10 @@ func run():
 	sail_to(Vector2i(304, 215))
 	check(wu.voyage.patrol(), "柴桑正面航道")
 	reload_here()
+	check_drum_ship()
+	if errors:
+		finish()
+		return
 	wu.progress["02"] = true
 	dock_at(wu.voyage.REED_PORT, Vector2i.RIGHT)
 	check(wu.progress.has("ferried") and cell() == Vector2i(310, 214), "手动从芦苇渡绕过火船")
@@ -148,3 +152,38 @@ func verify_edges():
 		check(host.bgm.current_track == track and field.s.steps == steps, "受阻不切歌、不计步")
 		step(-d)
 		check(cell() == water - v and canal.riding and not ui.busy(), "掉头后继续航行")
+
+
+func check_drum_ship():
+	# 不去邪马台，未带书也能直接截西船。三艘船都由同一片江面逐格接近。
+	check(records.write(8), "保存封江前位置")
+	if not go(301, 215, true, true):
+		return
+	step(host.facing[0])
+	check("鼓手" in drain() and page() == "confirm", "碰西船提示截鼓")
+	select("否")
+	drain()
+	check(not wu.drum_raid and not ui.busy() and wu.voyage.patrol(), "拒绝后可自由改道")
+	if not go(307, 215, true, true):
+		return
+	press()
+	if begin_fight("04"):
+		check(not field.fight.initiative_bonus and field.fight.round_no == 2, "东船照常突袭")
+		finish_fight("04", false)
+	check(records.restore(8), "重读封江前位置")
+	if not go(301, 215, true, true):
+		return
+	step(host.facing[0])
+	if begin_fight("04"):
+		check(wu.drum_raid and field.fight.initiative_bonus and field.fight.round_no == 1, "方向键截鼓抢先")
+		finish_fight("04", false)
+	check(not wu.drum_raid, "战败后清除临时先手")
+	check(records.restore(8), "回到水上")
+	wu.progress.wind = true
+	wu.progress.swell = true
+	reload_here(9)
+	step(Vector2.DOWN)
+	if begin_fight("04"):
+		check(not field.fight.initiative_bonus and field.fight.round_no == 2, "旧档正面仍会遭突袭")
+		finish_fight("04")
+	check(records.restore(8) and not wu.drum_raid and wu.voyage.patrol(), "重读原航线仍能绕行")

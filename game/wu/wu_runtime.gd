@@ -30,6 +30,8 @@ var between: bool:
 	get:
 		return active and progress.has("07A") and not progress.has("07B")
 var wave := ""
+# 只在本次接战中生效。旧档的借风、问潮标记不再影响先手。
+var drum_raid := false
 var chasing_lu := false
 var walking := false
 var _speakers := []
@@ -49,6 +51,7 @@ func setup(front):
 
 func reset_visit():
 	wave = ""
+	drum_raid = false
 	chasing_lu = false
 	walking = false
 	_speakers.clear()
@@ -413,8 +416,9 @@ func challenge(key: String):
 	ask(c.prompt, func(): engage(key), func(): quote(chapter(key).no))
 
 
-func engage(key: String):
+func engage(key: String, intercept := false):
 	wave = key
+	drum_raid = key == "04" and intercept
 	if key == "02":
 		town.reveal_ambush()
 	if script(key).has("prelude"):
@@ -457,8 +461,8 @@ func opening_lines() -> Array:
 		lines = [["周泰", "援军没到？那就由我们守门！"]]
 	if wave == "02" and progress.has("CC"):
 		lines = [["吕蒙", "丁奉还没到？咱们先动手！"]]
-	if wave == "04" and progress.has("wind"):
-		lines = [["黄盖", "风向变了！割断火船，迎敌！"]]
+	if drum_raid:
+		lines = [["韩当", "鼓船被截，火船还没解缆！"], ["黄盖", "来不及了，快回船迎敌！"]]
 	if wave == "06" and (progress.has("banquet") or Stage.convoy(progress)):
 		lines = lines.duplicate()
 		if progress.has("banquet"):
@@ -471,7 +475,7 @@ func opening_lines() -> Array:
 func first_move() -> int:
 	if wave == "01" and progress.water == Stage.Water.FLOODED:
 		return Battle.Opening.NORMAL
-	if wave == "04" and progress.has("wind"):
+	if drum_raid:
 		return Battle.Opening.ALLIES
 	if (wave == "ST" and Stage.warned(progress)) or (wave == "02" and progress.has("alarm")):
 		return Battle.Opening.ALLIES
@@ -500,8 +504,8 @@ func battle_result():
 			else:
 				var news := "粮车被截在东村西口了！" if progress.has("ST") else "城东村的粮车还没到。"
 				rows.append(["军士", news + "先去护粮，或直接入殿？"])
-		if wave == "04" and progress.has("wind"):
-			rows = [["黄盖", "回风把火船全送回来了。撤！"]]
+		if drum_raid:
+			rows = [["黄盖", "一声鼓都没敲响……撤！"], ["军士", "前头便是柴桑渡。"]]
 		if wave == "03" and not voyage.blockade():
 			rows = rows.slice(0, 1)
 		if wave == "CC" and progress.has("02"):
@@ -534,6 +538,7 @@ func battle_result():
 func after_battle():
 	var key := wave
 	wave = ""
+	drum_raid = false
 	if field.fight.ended != "win":
 		if field.fight.ended == "lose":
 			ui.campaign.return_after_defeat(Cast.GROUP)

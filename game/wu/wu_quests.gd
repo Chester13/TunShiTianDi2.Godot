@@ -78,8 +78,8 @@ func hint(code: String) -> String:
 			if progress.has("weaver") or progress.has("lost_child"):
 				return "新野东北布庄寻人"
 		"28", "36":
-			if not progress.has("wind") and wu.voyage.blockade():
-				return "山上拜访卑弥呼"
+			if wu.voyage.blockade():
+				return "柴桑渡西侧截鼓船"
 	return ""
 
 
@@ -118,14 +118,15 @@ func talk(id: int) -> bool:
 		return true
 	if _river(code, room, id):
 		return true
-	if _wind(code, id):
+	if code == "28" and id == 165 and wu.voyage.blockade():
+		wu.quote("渔人｜我在柴桑渡见过那三艘船。西边那艘不装柴，船上只架了一面大鼓。")
 		return true
 	return false
 
 
 func _river_report() -> String:
-	if wu.voyage.blockade() and not progress.has("wind"):
-		return "军士｜要破黄盖的火船，可去邪马台问卑弥呼。"
+	if wu.voyage.blockade():
+		return "军士｜黄盖听鼓放火船。先截最西边的鼓船，我们就能抢先出手。"
 	return "军士｜柴桑西市接到粮车了。" if Stage.convoy(progress) else "军士｜柴桑东村的粮车还等着过夹石。"
 
 
@@ -326,28 +327,6 @@ func sluices(order: Array):
 			"cancel": ui.field.close
 		}
 	)
-
-
-func _wind(code: String, id: int) -> bool:
-	if code == "28" and id == 165 and wu.voyage.blockade() and not progress.has("wind"):
-		progress.swell = true
-		wu.quote("渔人｜头一阵浪往东，第二阵往西。山上的女王认得这股回风。")
-	elif code in ["00", "01"] and id == 9 and host.island_view:
-		if progress.has("wind") or progress.has("04") or progress.has("05"):
-			wu.quote("卑弥呼｜等船过了东海，莫忘回头看看。圣山顶上那片白云，就是我在送你们。")
-		elif not progress.has("swell") and not ui.campaign.roster.carries(0x71):
-			# 不强迫先下圣山跑村庄。听完潮向后可以当场借风。
-			wu.ask("顺着第二阵西去的潮水借回风？", _catch_wind)
-		else:
-			_catch_wind()
-	else:
-		return false
-	return true
-
-
-func _catch_wind():
-	progress.wind = true
-	wu.quote("卑弥呼｜见白旗就趁回风起帆。黄盖的火船迎风倒转，你们先出手！")
 
 
 # 旧版赠品沿用原领取键。reunion 同时表示团聚，只有拾取记录能证明领过谢礼。

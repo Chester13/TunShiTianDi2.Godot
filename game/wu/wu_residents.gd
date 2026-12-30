@@ -101,7 +101,10 @@ func talk(id: int) -> bool:
 	if not actor:
 		return false
 	if code in ["00", "01"] and id == 9 and host.island_view:
-		wu.quote("卑弥呼｜东风吹过赤壁。江上那场大火，你还记得吗？")
+		if wu.voyage.blockade():
+			wu.quote("卑弥呼｜黄盖的船要听鼓声才动。你若先截住西边的鼓船，他拿什么号令全军？")
+		else:
+			wu.quote("卑弥呼｜江上不再有战鼓，渔船又能出海了。")
 		return true
 	if code == "10" and id in [66, 67] and 2 in ui.field.s.order:
 		wu.quote("军士｜原来这就是关将军，今日总算见到了！" if id == 66 else "老人｜我年轻时听过白马坡的故事。没想到还能见到关公。")

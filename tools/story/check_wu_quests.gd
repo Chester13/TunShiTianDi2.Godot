@@ -1,5 +1,5 @@
 extends "res://tools/support/wu_journey.gd"
-## 三道闸、寻人、夺马截粮和借回风，检查军需、支援部队和地方商人。
+## 三道闸、寻人、夺马截粮和截鼓船，检查军需、支援部队和地方商人。
 
 
 func run():
@@ -205,17 +205,11 @@ func intercept():
 	reload_here(4)
 	enter(73, 298, "36")
 	go(144, 13)
-	check(not wu.progress.has("swell") and not ui.campaign.roster.carries(0x71), "未问渔人未带书")
-	visit(9)
-	select("否")
-	drain()
-	check(not wu.progress.has("wind"), "不借风仍可重问")
-	visit(9)
-	select("是")
-	check("回风" in drain() and wu.progress.has("wind"), "无需下山往返也可借风")
-	check(records.restore(4), "恢复原潮汐线")
+	var flags: Dictionary = wu.progress.duplicate(true)
+	check("鼓船" in visit(9) and not ui.busy() and wu.progress == flags, "山顶只告知号令船位置")
+	check(records.restore(4), "恢复邪马台渡口")
 	enter(58, 325, "28")
-	check("回风" in visit(165), "问潮汐")
+	check("西边" in visit(165) and wu.progress == flags, "渔人提示最西侧的鼓船")
 	enter(25, 33, "29")
 	visit(44)
 	check(page() == "offers" and 81 in field.current.extra.goods, "邪马台商人")
@@ -227,18 +221,19 @@ func intercept():
 
 	go(144, 13)
 	check(host.island_view and cell() == Vector2i(76, 298), "圣山东口")
-	check("回风" in visit(9) and wu.progress.has("wind"), "山顶拜见女王")
+	check("鼓船" in visit(9) and not ui.busy(), "山顶不再发放先手")
 	reload_here()
 	go(76, 298)
 	go(17, 15)
 	embark()
 	sail_to(wu.voyage.ISLAND)
 	step(Vector2.DOWN)
-	sail_to(Vector2i(304, 215))
-	step(Vector2.DOWN)
+	go(301, 215, true, true)
+	press()
 	if begin_fight("04"):
-		check(field.fight.initiative_bonus, "趁风起帆")
+		check(field.fight.initiative_bonus and field.fight.round_no == 1, "确认键截鼓船抢先手")
 		finish_fight("04")
+	check(not wu.drum_raid and not wu.voyage.patrol(), "战后封锁解除")
 	go(304, 217, false, true)
 	step(Vector2.DOWN)
 	go(311, 228)

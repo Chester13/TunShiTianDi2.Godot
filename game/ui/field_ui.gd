@@ -1712,7 +1712,7 @@ func begin_combat(group: int, from_inn := false):
 	fight.xp_mult = xp_mult
 	fight.gold_mult = gold_mult
 	var event: String = ui.wu.wave if ui.wu.is_event(group) else ""
-	if event == "04" and ui.wu.progress.has("wind"):
+	if event == "04" and ui.wu.drum_raid:
 		event = ""
 	ui.battlefield.present(host, scene, event)
 	if from_inn:

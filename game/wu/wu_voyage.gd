@@ -2,7 +2,8 @@ extends "res://game/wu/wu_stages.gd".Part
 ## 平魏后只接受逐格操船。渡口是上下船的位置，不提供目的地跳转。
 const Frames = preload("res://game/world/boat_frames.gd")
 const Ferry = preload("res://game/world/ferry.gd")
-const FLEET := [Vector2i(304, 216), Vector2i(301, 215), Vector2i(307, 215)]
+const DRUM_SHIP := Vector2i(301, 215)
+const FLEET := [Vector2i(304, 216), DRUM_SHIP, Vector2i(307, 215)]
 const CAPTAINS := [228, 233, 234]
 # 原航线有两格宽。航行跨图后停在传送格前的水面，读档和反向航行用同一个落点。
 const MAINLAND := Vector2i(425, 147)
@@ -99,7 +100,7 @@ func steer(d: Vector2) -> bool:
 	if canal.riding:
 		if patrol() and at in FLEET:
 			if host.first_contact(d):
-				hail()
+				hail(at)
 			return true
 		var overseas: bool = host.island_view
 		if at in STRAITS and overseas == host.YAMATAI_AREA.has_point(at):
@@ -131,14 +132,14 @@ func action() -> bool:
 	var at := Vector2i(host.pos / 16.) + Vector2i(d)
 	if canal.riding:
 		if patrol() and at in FLEET:
-			hail()
+			hail(at)
 		else:
 			ui.field.open_commands()
 		return true
 	if not at_dock(Vector2i(host.pos / 16.), at) or host.people.occupied(wu.center(at)):
 		return false
 	if patrol() and at in FLEET:
-		hail()
+		hail(at)
 		return true
 	canal.moored = wu.center(at)
 	canal.orientation = d
@@ -166,8 +167,16 @@ func _cross_strait():
 	host.refresh()
 
 
-func hail():
-	wu.speak(wu.chapter("04").intro, func(): wu.challenge("04"))
+# 行船相碰和面向船只按确认，都以接触的那艘船为准。取消后不保留先手。
+func hail(at: Vector2i):
+	if at == DRUM_SHIP:
+		wu.quote("军士｜西船上有鼓手！黄盖的火船都在等他下令。", _offer_raid)
+	else:
+		wu.speak(wu.chapter("04").intro, func(): wu.challenge("04"))
+
+
+func _offer_raid():
+	wu.ask("抢在鼓响前截下号令船？", wu.engage.bind("04", true), wu.quote.bind("诸葛亮｜暂且退开，莫惊动鼓手。"))
 
 
 func _new_ship(row: int) -> Sprite2D:

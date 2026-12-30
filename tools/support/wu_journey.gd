@@ -531,7 +531,8 @@ func begin_fight(name: String) -> bool:
 	if name == "ST":
 		check(fight.initiative_bonus == Stage.warned(wu.progress), "夹石军令提前送达")
 	if name == "04":
-		check(fight.initiative_bonus == wu.progress.has("wind"), "回风后的先手")
+		check(fight.initiative_bonus == wu.drum_raid, "西侧截鼓船先手")
+		check((ui.battlefield.scenario == "04") == (not wu.drum_raid), "未击鼓时不点火")
 	print(
 		"BATTLE ",
 		name,
