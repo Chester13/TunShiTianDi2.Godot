@@ -4,7 +4,7 @@
 
 从徐州大殿出发，过五关、访卧龙、战赤壁，直到北伐中原。看完主线片尾，保存并读入通关档，还能在洛阳接下东征军令。
 
-**[Windows x64 下载](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.0.5/TunShiTianDi2-HD2D-v1.0.5-Windows-x64.zip)**　｜　**[安卓 ARM64 下载](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.0.5/TunShiTianDi2-HD2D-v1.0.5-Android.apk)**　｜　[版本说明和 SHA-256 校验文件](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.0.5)
+**[Windows x64 下载](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.0.6/TunShiTianDi2-HD2D-v1.0.6-Windows-x64.zip)**　｜　**[安卓 ARM64 下载](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.0.6/TunShiTianDi2-HD2D-v1.0.6-Android.apk)**　｜　[版本说明和 SHA-256 校验文件](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.0.6)
 
 [安装与存档](#安装与存档) · [操作和设置](#操作和设置) · [探索与战斗](#探索与战斗) · [运行源码](#运行源码) · [构建与验证](docs/BUILD.md) · [第一代](https://github.com/Quantum-Links/TunShiTianDi.Godot)
 
@@ -18,14 +18,18 @@
 
 | 平台 | 安装方法 |
 | --- | --- |
-| Windows 64 位 | 下载带 `Windows-x64` 的 ZIP，完整解压后运行 `吞食天地2诸葛孔明传-1.0.5.exe`。同名的 `.pck` 必须和程序放在一起。 |
+| Windows 64 位 | 下载带 `Windows-x64` 的 ZIP，完整解压后运行 `吞食天地2诸葛孔明传-1.0.6.exe`。同名的 `.pck` 必须和程序放在一起。 |
 | Android 7.0 及以上的 ARM64 设备 | 下载带 `Android` 的 APK，按系统提示安装，桌面名称为“诸葛孔明传”。正式版包名为 `com.quantumlinks.tunshitiandi2`，与“孔明传·验证”分开保存数据。 |
 
-游戏内版本显示为 **1.0.5**，对应 [v1.0.5 发布页](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.0.5)。直接游玩请选择上述安装包。发布页的 Source code 是开发工程。
+游戏内版本显示为 **1.0.6**，对应 [v1.0.6 发布页](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.0.6)。直接游玩请选择上述安装包。发布页的 Source code 是开发工程。
 
-**当前源码的东征改动**　`main` 已支持平魏后自由行军。上面的 v1.0.5 安装包仍使用旧版东征流程。旧版单独保存的东征进度不能直接转入新版，请保留原存档，读入平魏通关档后在洛阳重新领命。
+**1.0.6 更新**
 
-**1.0.5 更新**　北伐时关羽、张飞等长期留守武将的装备、宝物和随身道具自动放回辎重。旧存档读入时也会回收，短期分兵保留原行装。涪水渡口的船在落凤坡后与援军会合时出现。
+- **平魏后可继续伐吴。** 读入洛阳通关档，向刘备领命，过荥阳关到孟津登船。全程用方向键掌舵，只在渡口上下船。登船后可在行军菜单查看下一站，水上也能保存进度。
+- **赤壁后切换行军曲。** 江夏会审结束后，出城即播放后期行军曲。读取旧档也会按剧情进度选曲。敌军突袭时，施计与布阵会显示战报。
+- **版本区别。** 本页的正式包包含东征，剧情战和攻城战采用增强 AI，随机野战沿用 FC 原版指令。另有不含东征的[原版 AI 分支](https://github.com/Quantum-Links/TunShiTianDi2.Godot/tree/original-fc-ai)，其安装包文件名标有「原版AI版」。
+
+**存档兼容**　可以沿用旧主线记录和洛阳通关档。1.0.5 及更早版本单独保存的东征进度无法直接转入新版。请保留原记录，读入平魏通关档后重新领命。安卓版与同版本的原版 AI 包使用相同的应用 ID、签名和版本码，不能同时安装。切换版本时请保留应用数据。
 
 - 已经过了天水交接剧情的玩家，可以在编成所选「查看部将」找姜维。队伍已满时，先腾出一个位置，再选「编入队伍」。
 - 行军中可保存或读取进度，共 15 个存档位。覆盖已有记录时默认选中「取消」，向下选「确定」再按确认键即可覆盖。去役所记录时，先听取距离下一级所需的经验，再确认保存。
@@ -66,7 +70,7 @@
 - **通关后 · 灭吴之战**　从洛阳接令后，在孟津登船，全程自行掌舵。可先去夷陵、南郡和江夏调查，也可直接去柴桑救人。
 
 <details>
-<summary>东征自由行军与支线提示（当前源码，含剧透）</summary>
+<summary>东征自由行军与支线提示（含剧透）</summary>
 
 读入平魏通关档，在洛阳大殿听刘备交代军情。想先整备可以选「否」，以后再找刘备或殿东传令兵。接令后，可到樊城、新野等地原有的编成所调遣关羽、张飞和关兴。
 
