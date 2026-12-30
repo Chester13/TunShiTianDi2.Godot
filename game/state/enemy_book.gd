@@ -19,7 +19,9 @@ const GROUPS := [[0, 5], [6, 18], [19, 23], [24, 31], [33, 55], [56, 123]]
 const STATS := ["max_hp", "strength", "iq", "speed", "ap", "ac"]
 
 
-static func recruitable(id: int) -> bool:
+static func recruitable(id: int, entry = null) -> bool:
+	if entry is Dictionary and entry.get("surrendered") == true:
+		return named(id)
 	if id in Rift.LETTERS:
 		return true
 	for chapter in ALLIES:
@@ -33,7 +35,7 @@ static func named(id: int) -> bool:
 	return id > 0 and id < 249 and id not in [3, 14, 29, 35, 231]
 
 
-static func record(fight, place: String):
+static func record(fight, place: String, track := -1):
 	# 徐州围城、白马坡和赤壁追击的脚本退兵不作战胜。长沙鸣金和奉令放行亦不记。
 	if fight.done or fight.ended != "win" or fight.fixed in SCRIPTED:
 		return
@@ -54,6 +56,11 @@ static func record(fight, place: String):
 				wins += book.pop_at(i).wins
 				break
 		var entry := {"id": u.id, "wins": wins, "place": place, "chapter": state.chapter}
+		# 只记录选曲号。相同武将有多场战斗时，曲目与兵力沿用同一场胜利。
+		if u.has("former_chapter"):
+			entry.postwar = true
+		if track >= 0:
+			entry.battle_music = track
 		for k in STATS:
 			entry[k] = u[k]
 		recent.append(entry)
@@ -73,7 +80,10 @@ static func units(army) -> Array:
 		unit.side = 1
 		unit.hp = row.max_hp
 		unit.sp = army.officer(row.id).enemyTP
-		unit.gear = Gear.slots(row.id, row.chapter)
+		unit.gear = (
+			army.OldGenerals.gear(army, row.id) if row.get("postwar", false)
+			else Gear.slots(row.id, row.chapter)
+		)
 		result.append(unit)
 	return result
 
@@ -153,7 +163,7 @@ static func valid(book) -> bool:
 
 # 在队武将直接读现有数据。离队前另存装备副本，不占用行囊、辎重或剧情物品槽。
 static func archive(army, id: int):
-	if not recruitable(id):
+	if not recruitable(id, army.state.members.get(str(id))):
 		return
 	var s: Dictionary = army.state
 	if not s.has("ally_book"):
@@ -164,6 +174,8 @@ static func archive(army, id: int):
 		"wear": army.loadout(id).duplicate(true),
 		"guest": id in Rules.LU and s.flags.has("vanguard")
 	}
+	if army.surrendered(id):
+		s.ally_book[str(id)].surrendered = true
 
 
 static func allies(army) -> Array:
@@ -175,7 +187,7 @@ static func allies(army) -> Array:
 	var result := []
 	for key in entries:
 		var id := int(key)
-		if not recruitable(id):
+		if not recruitable(id, entries[key]):
 			continue
 		var active: bool = s.members.has(key)
 		var entry: Dictionary = entries[key]
@@ -184,7 +196,7 @@ static func allies(army) -> Array:
 		var wear: Array = entry.get("wear", [])
 		var u: Dictionary = army.stats(id, wear)
 		var level: int = entry.get("level", s.level)
-		var hp: int = army.maximum(id, level)
+		var hp: int = army.maximum(id, level, entry)
 		var status := "随队" if id in s.order else ("预备" if active else "离队")
 		if not active and waiting.has(key):
 			status = "暂离"

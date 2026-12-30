@@ -272,7 +272,7 @@ func run():
 					p.actor.side in [0, 1] and p.actor.id > 0 and p.actor.id < f.army.db.generals.size(),
 					key + " portrait"
 				)
-	check(count == 406, "all JP battle pages")
+	check(count == 343, "all localized battle pages")
 	for pair in [
 		["149", [157, 2, 157]],
 		["15a", [160, 2, 2, 160]],

@@ -13,7 +13,8 @@ const SHOP_CHOICE_ROWS := Rect2(SHOP_CHOICES.position + Vector2(13, 10), SHOP_CH
 const Army = preload("res://game/state/army.gd")
 const Battle = preload("res://game/battle/battle.gd")
 const GEAR_NAMES = Army.GEAR
-const RECORD_LABELS := ["经验", "谋略", "金钱", "用时"]
+const RECORD_LABELS := ["经验", "谋略", "金钱", "用时", "难度"]
+const RECORD_COLUMNS := [172, 390, 552, 762, 962, 1134]
 const STORY_ITEM_HINTS := {
 	Army.IMPERIAL_SEAL: "持有即生效，战利品掉落率变为原来的两倍",
 	0x63: "一封未注明收信人的书信",
@@ -46,14 +47,31 @@ const HEALING_HINTS := {84: 100, 85: 500, 86: 1000, 87: 4500, 89: 1000, 90: 4500
 
 var compact_overview := false
 var compact_settings := false
+var phone_area := Rect2()
+var phone_width := 0
 
 
 func page_width(control, view: Vector2) -> float:
 	compact_overview = false
 	compact_settings = false
+	phone_area = Rect2()
+	phone_width = 0
+	var page: Dictionary = control.current
+	var controls = control.ui.touch
+	if controls.visible and view.x > view.y * 1.6:
+		var overview_page: bool = control.pages[0].id == "root" and (
+			page.id in ["root", "team", "arts"] or (page.id == "members" and page.extra.ids == control.s.order)
+		)
+		var config_page: bool = page.id in ["config", "mapping", "settings", "difficulty"]
+		if overview_page or config_page:
+			phone_area = controls.geometry.menu_space(view)
+			if phone_area.has_area():
+				compact_overview = overview_page
+				compact_settings = config_page
+				phone_width = clampi(floori(phone_area.size.aspect() * 720.), 738, 903)
+				return phone_width
 	if view.x > view.y * 1.6:
 		return Layout.DESIGN.x
-	var page: Dictionary = control.current
 	if page.extra.has("march_spell"):
 		return 1120.
 	if (
@@ -64,6 +82,8 @@ func page_width(control, view: Vector2) -> float:
 		)
 	):
 		compact_overview = true
+		return Layout.FC_WIDTH
+	if page.id == "difficulty":
 		return Layout.FC_WIDTH
 	if page.id in ["config", "mapping", "settings"]:
 		compact_settings = true
@@ -150,6 +170,9 @@ func render(control):
 		frame(310, 205, 660, 105)
 		text(340, 258, 600, ui.info if p.id == "notice" else p.title, 30, WHITE, 1)
 		choices(Rect2(494, 327, 292, 67 * p.rows.size() + 28), p.rows, p.pos)
+		return
+	elif p.id == "difficulty":
+		difficulty_panel(p.pos, ui.fight.difficulty, ui.info)
 		return
 	elif p.id in ["config", "settings", "mapping"]:
 		if not ui.home_load and not compact_settings:
@@ -357,7 +380,7 @@ func overview():
 
 
 func _handheld_overview() -> void:
-	var width := roundi(Layout.span(ui.get_viewport_rect().size)) - 36
+	var width := (phone_width if phone_width else roundi(Layout.span(ui.get_viewport_rect().size))) - 36
 	var x := 640 - width / 2
 	var right := x + width
 	var leader: int = army.leader()
@@ -377,7 +400,7 @@ func _handheld_overview() -> void:
 		text(x + 333, 61, width - 360, chapter, 27, GOLD, 2)
 		if not clue.is_empty():
 			text(x + 333, 120, width - 360, "线索　" + clue, 25, DIM, 2)
-	var side_space := ceili((width + 36.) * .132) - 18 if ui.ui.touch.visible else 0
+	var side_space := ceili((width + 36.) * .132) - 18 if ui.ui.touch.visible and not phone_width else 0
 	var commands_x := right - 174 - side_space
 	var rows: Array = ui.pages[0].rows
 	choices(
@@ -1252,7 +1275,7 @@ func records():
 	text(161, 43, 422, ui.info if ui.info else p.title, 32, Color("ebcb86"))
 	if not ui.info:
 		line(341, 42, 258)
-	line(681, 42, 295)
+	text(682, 43, 294, "当前难度　" + Difficulty.NAMES[ui.fight.difficulty], 26, WHITE, 1)
 	text(983, 43, 145, "%d / %d" % [page + 1, ui.slots.size() / count], 26, DIM, 2)
 	cursor(626, 43, "up", 28, 17)
 	line(154, 681, 445)
@@ -1299,11 +1322,13 @@ func _draw_record(data: Dictionary, y: int) -> void:
 		face(x + (stride - 84) / 2, y + 42, id, 84)
 		text(x, y + 143, stride, army.who(id), 24, WHITE, 1)
 	var elapsed := "%02d:%02d" % [state.seconds / 3600, state.seconds / 60 % 60]
-	var values := [state.xp, _record_tp(state), state.gold, elapsed]
+	var level := Difficulty.saved(data)
+	var values := [state.xp, _record_tp(state), state.gold, elapsed, Difficulty.NAMES[level]]
 	for index in RECORD_LABELS.size():
-		var x := 172 + index * 240
-		text(x, y + 175, 69, RECORD_LABELS[index], 26, Color("ebcb86"))
-		text(x + 75, y + 175, 159, values[index], 26)
+		var x: int = RECORD_COLUMNS[index]
+		var width: int = RECORD_COLUMNS[index + 1] - x
+		text(x, y + 175, 66, RECORD_LABELS[index], 26, GOLD)
+		text(x + 78, y + 175, width - 86, values[index], 26)
 
 
 # 同一条记录只需计算一次军师谋略，只计入已穿戴的装备。
@@ -1630,26 +1655,30 @@ func _counter_hint(prompt: String) -> void:
 
 func settings():
 	var dx := 106 if ui.home_load or compact_settings else 0
+	var inset := (903 - phone_width) / 2 if phone_width else 0
 	var height := mini(490, 88 * p.rows.size())
 	var body_height := height + 33 if ui.home_load else 523
 	var top := roundi((720 - 77 - body_height) * .5)
-	frame(100 + dx, top, 867, 62)
-	frame(100 + dx, top + 77, 867, body_height)
+	frame(100 + dx + inset, top, 867 - 2 * inset, 62)
+	frame(100 + dx + inset, top + 77, 867 - 2 * inset, body_height)
 	var title: String = p.title
 	if p.id == "mapping":
 		title += "　　" + ("键盘" if ui.device == 0 else "手柄") + "　　左右切换"
-	text(126 + dx, top + 31, 815, title, 30, GOLD if ui.home_load else WHITE, 1)
-	var bounds := Rect2(101 + dx, top + 77 + (body_height - height) / 2, 864, height)
+	text(126 + dx + inset, top + 31, 815 - 2 * inset, title, 30, GOLD if ui.home_load else WHITE, 1)
+	var bounds := Rect2(101 + dx + inset, top + 77 + (body_height - height) / 2, 864 - 2 * inset, height)
 	for i in p.rows.size():
 		var rect := row(bounds, i, p.rows.size())
 		var y := rect.get_center().y
 		var color := Color("ebcb86") if p.pos == i else WHITE
 		if p.id == "config":
-			var detail: String = ui.CONFIG_HELP[p.extra.groups[i]]
-			text(167 + dx, y, 236, p.rows[i], 30, color)
-			text(420 + dx, y, 526, detail, 26, DIM)
+			var group: int = p.extra.groups[i]
+			var detail: String = ui.CONFIG_HELP[group]
+			if group == ui.CONFIG_DIFFICULTY:
+				detail = Difficulty.NAMES[ui.fight.difficulty]
+			text(167 + dx + inset, y, 236 - inset, p.rows[i], 30, color)
+			text(420 + dx, y, 526 - inset, detail, 26, DIM)
 			if p.pos == i:
-				cursor(137 + dx, y)
+				cursor(137 + dx + inset, y)
 		elif p.id == "settings":
 			var option: Array = ui.option(p.rows[i])
 			text(285 + dx, y, 243, option[0], 27, color)
@@ -1663,7 +1692,7 @@ func settings():
 			]:
 				if p.rows[i] != ui.Options.Option.TOUCH_LAYOUT:
 					ui.touch_options.append([Rect2(523 + dx, rect.position.y, 93, rect.size.y), i, -1])
-				var bounds_for_touch := rect.grow_individual(-100., 0., -100., 0.) if compact_settings else rect
+				var bounds_for_touch := rect.grow_individual(-100., 0., -100., 0.) if compact_settings and not phone_width else rect
 				ui.touch_options.append([bounds_for_touch, i, 1])
 			if p.pos == i:
 				cursor(244 + dx, y)
