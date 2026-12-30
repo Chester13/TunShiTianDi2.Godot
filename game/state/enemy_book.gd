@@ -11,6 +11,8 @@ const ALLIES := [
 	Rules.LU + [13, 69, 70, 16, 17],
 	[230, 15, 75, 87, 123, 124, 82, 86, 83, 102, 79, 4, 6, 18, 5]
 ]
+# 行军曲在赤壁会审后切换。按首次可入队的章节划分，柴桑的三位书信武将也在会审前。
+const EARLY_ALLIES := ALLIES[0] + ALLIES[1] + ALLIES[2] + ALLIES[3] + Rift.CHAISANG
 const Gear = preload("res://game/state/enemy_gear.gd")
 const PAGE := 8
 const SCRIPTED := [4, 8, 16, 29, 30, 31]
@@ -195,6 +197,8 @@ static func allies(army) -> Array:
 			continue
 		var wear: Array = entry.get("wear", [])
 		var u: Dictionary = army.stats(id, wear)
+		if army.surrendered(id, entry):
+			u.surrendered = true
 		var level: int = entry.get("level", s.level)
 		var hp: int = army.maximum(id, level, entry)
 		var status := "随队" if id in s.order else ("预备" if active else "离队")

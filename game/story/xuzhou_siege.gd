@@ -3,6 +3,7 @@ extends ColorRect
 ## 计时分别从遇敌消隐结束或关闭战前对白起算。
 enum Part { IDLE, GATE, OPENING, MUSTER, RETREAT }
 const Battle = preload("res://game/battle/battle.gd")
+const EnemyBook = preload("res://game/state/enemy_book.gd")
 const Fade = preload("res://game/rendering/screen_fade.gd")
 const Dialogue = preload("res://game/battle/battle_dialogue.gd")
 const TextSpeed = preload("res://game/ui/text_speed.gd")
@@ -109,6 +110,9 @@ func gallery_track(unit: Dictionary) -> int:
 	if unit.has("wu_id"):
 		# 江东武将借用原有动作，不能按借来的武将编号找战役。
 		return int(rules.chief) if unit.wu_id == "sun" or unit.get("palace_battle", false) else host.bgm.WU_BATTLE
+	# 剧情和书信入队优先用行军曲。战后招降仍按原交战记录选曲。
+	if unit.get("side", 1) == 0 and not unit.get("surrendered", false):
+		return host.bgm.march_track(unit.id not in EnemyBook.EARLY_ALLIES)
 	var foe: Dictionary = unit.get("defeated", unit)
 	var recorded = foe.get("battle_music")
 	if recorded is int and recorded in host.bgm.BATTLE_TRACKS:
