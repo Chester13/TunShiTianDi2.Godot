@@ -10,6 +10,7 @@ func run():
 	select("否")
 	drain()
 	prepare_boat()
+	verify_shore()
 	var cities := {
 		"洛阳孟津": "1B", "冀州驿": "10", "汉中驿": "4C", "天水驿": "8E", "鲁城驿": "90", "高老庄驿": "83", "洛阳驿": "8C"
 	}
@@ -29,10 +30,20 @@ func run():
 		pilot(name)
 		check(cell() == wu.voyage.HARBORS[name] and host.tile_flag(cell()) == 10, "水路落脚点")
 		reload_here()
-		step(host.facing[0])
+		var landing: Vector2 = host.facing[0]
+		step(landing)
 		check(not ui.campaign.ferry.canal.riding and not ui.busy(), "靠岸 " + name)
 		reload_here()
-		embark()
+		step(-landing)
+		drain()
+		check(ui.campaign.ferry.canal.riding and cell() == wu.voyage.HARBORS[name], "原渡口方向键登船 " + name)
+		step(landing)
+		host.gate_delay = 0.
+		host.facing[0] = -landing
+		press()
+		host.walk(Vector2.ZERO, 8. / 60., 1)
+		drain()
+		check(ui.campaign.ferry.canal.riding and cell() == wu.voyage.HARBORS[name], "渡口确认登船 " + name)
 		if errors:
 			finish()
 			return
@@ -63,4 +74,32 @@ func run():
 	pilot("柴桑")
 	check(wu.progress.has("ferried") and cell() == Vector2i(309, 214), "芦苇绕路")
 	reload_here()
+	verify_shore()
 	finish()
+
+
+func verify_shore():
+	# 洛阳孟津附近找普通水岸，模拟旧档留船，按键和走路都不应上下船。
+	var canal = ui.campaign.ferry.canal
+	var start := Vector2i(280, 90)
+	for x in range(270, 291):
+		for y in range(80, 101):
+			var water := Vector2i(x, y)
+			if host.tile_flag(water) != 10 or water in wu.voyage.HARBORS.values():
+				continue
+			for d in STEPS:
+				var shore: Vector2i = water + d
+				if host.tile_flag(shore) not in range(8) or ui.campaign.ferry.outward.has(shore):
+					continue
+				wu.voyage.land(water, false, true)
+				step(Vector2(d))
+				check(canal.riding and cell() == water, "普通岸禁止下船")
+				wu.voyage.land(shore, false, false)
+				canal.moored = wu.center(water)
+				step(-Vector2(d))
+				check(not canal.riding and cell() == shore, "旧泊位不能走上船")
+				host.facing[0] = -Vector2(d)
+				check(not wu.voyage.action() and host.dest == host.pos, "普通岸不能确认唤船")
+				wu.voyage.land(start, false, true)
+				return
+	check(false, "未找到普通水岸")

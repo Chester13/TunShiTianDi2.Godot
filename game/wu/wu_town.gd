@@ -337,7 +337,7 @@ func _yiling(id: int) -> String:
 	var soaked: bool = progress.water == Water.FLOODED
 	var fought: bool = progress.has("01")
 	if id == 265:
-		return "渡卒｜城东有座小栈桥。站在岸边朝水招手，我来接你。"
+		return "渡卒｜去夷陵北面的渡口，朝水按确定就能上船。"
 	if id == 263:
 		if fought:
 			return "伤兵｜火箭落进湿柴里，只冒了两缕烟。" if soaked else "伤兵｜活着出来的弟兄，胡子都烧焦了。"
@@ -411,7 +411,7 @@ func resident(job: String):
 		"scout":
 			wu.quote("樵夫｜东头那条小路，我小时候领斥候走过。")
 		"sailing":
-			wu.quote("老船工｜上船往水里走，靠岸往岸上走。要去远处，船上按确定，请舵手领航。")
+			wu.quote("老船工｜只有渡口能上下船。朝船走上船，朝渡口走下船。要去远处，船上按确定，请舵手领航。")
 
 
 func sluice():

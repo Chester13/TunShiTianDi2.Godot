@@ -92,7 +92,7 @@ func _depart():
 	residents.populate(ui.campaign.code)
 	town.populate(ui.campaign.code)
 	host.refresh()
-	speak([["刘备", "关羽、张飞、关兴都已交还守印，可从编成所调遣。"], ["军士", "洛阳西北，过荥阳关到孟津。岸边面水按确定唤船。上船自由掌舵，按确定可请船家领航。"]])
+	speak([["刘备", "关羽、张飞、关兴都已交还守印，可从编成所调遣。"], ["军士", "洛阳西北，过荥阳关到孟津。只能在渡口上下船。上船自由掌舵，按确定可请船家领航。"]])
 
 
 func talk(slot: int) -> bool:
@@ -124,7 +124,7 @@ func talk(slot: int) -> bool:
 		return true
 	if code in ["00", "01"] and slot == town.LU_XUN:
 		if ui.campaign.ferry.canal.riding:
-			quote("渡卒｜陆逊就在岸边。先在旁边靠岸，再去找他。")
+			quote("渡卒｜陆逊就在岸边。请从夷陵渡上岸，再去找他。")
 		else:
 			lure()
 		return true

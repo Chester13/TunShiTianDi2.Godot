@@ -371,7 +371,7 @@ func embark():
 			if q in seen or host.people.occupied(wu.center(q)):
 				continue
 			var flag: int = host.tile_flag(q)
-			if flag == 10 and q not in wu.voyage.FLEET:
+			if flag == 10 and q not in wu.voyage.FLEET and wu.voyage.at_dock(here, q):
 				if go(here.x, here.y):
 					host.gate_delay = 0.
 					host.facing[0] = Vector2(d)

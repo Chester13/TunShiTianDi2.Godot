@@ -58,6 +58,8 @@ const HARBORS := {
 	"襄阳": Vector2i(202, 169),
 	"邪马台": Vector2i(58, 331)
 }
+# 柴桑火船封航时，青灯领航仍可在芦苇渡靠岸。
+const REED_PORT := Vector2i(309, 214)
 const POSTS := {
 	"冀州驿": Vector2i(319, 20),
 	"汉中驿": Vector2i(119, 82),
@@ -88,7 +90,12 @@ func clear_fleet():
 func restore_mooring():
 	var shore: Array = ui.field.s.flags.get("moored", [])
 	if shore.size() == 2 and shore[0] is int and shore[1] is int:
-		ferry.canal.moored = wu.center(Vector2i(shore[0], shore[1]))
+		var water := Vector2i(shore[0], shore[1])
+		# 旧档可能在普通河岸留船。水上读档仍由 Canal.restore 按脚下水格恢复。
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			if at_dock(water + d, water):
+				ferry.canal.moored = wu.center(water)
+				break
 
 
 func blockade() -> bool:
@@ -97,6 +104,23 @@ func blockade() -> bool:
 
 func patrol() -> bool:
 	return blockade() and not host.island_view
+
+
+# 船在水格，队伍在相邻的可行走岸格。原版渡口沿用原岸线方向。
+func at_dock(shore: Vector2i, water: Vector2i) -> bool:
+	if (
+		(shore - water).length_squared() != 1
+		or host.tile_flag(shore) not in range(8)
+		or host.tile_flag(water) != 10
+	):
+		return false
+	if host.island_view:
+		return water == HARBORS["邪马台"]
+	if water == HARBORS["邪马台"]:
+		return false
+	if water == REED_PORT:
+		return shore == REED_PORT + Vector2i.RIGHT
+	return HARBORS.values().has(water) or ferry.outward.get(shore, Vector2.ZERO) == Vector2(water - shore)
 
 
 func steer(d: Vector2) -> bool:
@@ -127,9 +151,13 @@ func steer(d: Vector2) -> bool:
 			and not progress.has("06")
 		):
 			if host.first_contact(d):
-				wu.quote("渡卒｜陆逊在岸上！先在旁边靠岸，再去找他。")
+				wu.quote("渡卒｜陆逊在岸上！请从夷陵渡上岸，再去找他。")
 			return true
-	elif ferry.outward.get(pos, Vector2.ZERO) == d and host.tile_flag(at) == 10:
+		if host.tile_flag(at) != 10:
+			return not at_dock(at, pos)
+	elif host.tile_flag(at) == 10:
+		if not at_dock(pos, at):
+			return true
 		canal.moored = dest
 	return false
 
@@ -146,7 +174,7 @@ func action() -> bool:
 		else:
 			pilot()
 		return true
-	if host.tile_flag(at) != 10 or host.people.occupied(wu.center(at)):
+	if not at_dock(Vector2i(host.pos / 16.), at) or host.people.occupied(wu.center(at)):
 		return false
 	if patrol() and at in FLEET:
 		hail()
@@ -200,7 +228,7 @@ func lead(target: String):
 			"亮青灯走芦荡，绕过火船？",
 			func():
 				progress.ferried = true
-				land(Vector2i(309, 214), false, true),
+				land(REED_PORT, false, true),
 			func(): land(berth, false, true)
 		)
 		return
