@@ -128,7 +128,7 @@ func results():
 	check(33 in army.skills(177) and 35 not in army.skills(177), "按装备智力调整")
 	army.loadout(177).clear()
 	check(army.study_school(177) == 2, "卸下后回到庞统表")
-	check(Former.nearby(army, cell(), false).all(func(e): return e.id != 177), "不再出现")
+	check(Former.regional(army, cell()).all(func(e): return e.id != 177), "不再出现")
 	reload_here(3)
 	field.s.advisor = 177
 	field.open_commands()
@@ -242,6 +242,173 @@ func _stock(id: int) -> int:
 	return n
 
 
+
+# 每个地区各选一处陆地和水面，均在全部旧战场原有的半径之外。
+func regional_encounters():
+	var cases := [
+		[Vector2i(285, 67), Vector2i(372, 13), "蔡阳"],
+		[Vector2i(335, 103), Vector2i(318, 75), "司马懿"],
+		[Vector2i(209, 124), Vector2i(228, 24), "张辽"],
+		[Vector2i(33, 138), Vector2i(145, 232), "刘璋"],
+		[Vector2i(234, 191), Vector2i(186, 196), "吕布"],
+		[Vector2i(225, 321), Vector2i(216, 311), "韩玄"],
+		[Vector2i(330, 256), Vector2i(398, 155), "曹操"]
+	]
+	var all_names := {}
+	var before: Dictionary = field.s.duplicate(true)
+	for zone in cases.size():
+		var row: Array = cases[zone]
+		var expected := {}
+		for post in Former.sites(army.db):
+			if Former.Regions.region(post[0], false, false) != zone:
+				continue
+			for id in post[1]:
+				if not Former.serving(army, id):
+					expected[army.who(id)] = true
+		check(expected.has(row[2]), "本区旧将 " + row[2])
+		all_names.merge(expected)
+		for i in 2:
+			var pos: Vector2i = row[i]
+			check(Former.Regions.region(pos, false, false) == zone, "地区 " + str(pos))
+			for post in Former.sites(army.db):
+				check(pos.distance_squared_to(post[0]) > (400 if i else 196), "远离旧战场 " + str(pos))
+			place_world(pos, false, i == 1)
+			var seen := {}
+			for pick in Former.regional(army, pos):
+				var title: String = army.who(pick.id)
+				check(not seen.has(title), "名单不重名 " + title)
+				seen[title] = true
+			check(seen == expected, "同区水陆全名单 " + str(pos))
+			var actual := {}
+			for n in 4096:
+				army.rng.seed = 88001 + n
+				field._deploy_local(-1)
+				var captain: Dictionary = fight.sides[1][0]
+				if not captain.has("former_chapter"):
+					continue
+				check(fight.enemy_squad == null and fight.fixed == -1, "仍是野战")
+				if i:
+					check(fight.terrain == 3 and fight.patrol_area.aboard, "水上仍是船战")
+				actual[captain.title] = true
+				if actual.size() == expected.size():
+					break
+			check(actual == expected, "远处可抽到全区旧将 " + str(pos))
+	check(all_names.size() >= 160, "七区覆盖")
+	army.state = before
+	place_world(Vector2i(287, 122), false, false)
+
+
+func dismissal():
+	var roster = ui.campaign.roster
+	for id in field.s.order + field.s.reserve:
+		check(not roster.dismiss(id), "剧情武将不能解雇 " + str(id))
+	field.service({"lines": [0x56]}, "编成所")
+	check(field.current.rows == ["查看部将", "编入队伍", "离开队伍", "离开"], "主线菜单不变")
+	field.close()
+	start_east()
+	prepare_boat()
+	from_port("樊城")
+	enter(241, 230, "44")
+	enter(15, 18, "S41-2")
+	if errors:
+		return
+	visit(42)
+	var commands := ["查看部将", "编入队伍", "离开队伍", "解雇部将", "结束编成"]
+	check(field.current.rows == commands, "编成所五项四字")
+	select("解雇部将")
+	check(page() == "shop" and "尚无" in field.info, "空名册不回落到全队")
+	press(KEY_X)
+	drain()
+	check(not ui.busy(), "取消编成不进入解雇")
+	# 待命和在队降将共用一张名册。包括原本也能通过信加入的张辽。
+	for id in [177, 171, 135]:
+		wu.enlist._accept(id, 0)
+		drain()
+	check(177 in field.s.order and 135 in field.s.reserve, "解雇前名册")
+	check(not roster.dismiss(18) and not roster.dismiss(8) and not roster.dismiss(1), "主线身份受保护")
+	if errors:
+		return
+	army.loadout(177).append([42, 1, true])
+	for i in 3:
+		army.give(army.bag(177), 88)
+	field.s.advisor = 177
+	var mail_before := _stock(42)
+	var pills_before := _stock(88)
+	var gold: int = field.s.gold
+	reload_here(8)
+	visit(42)
+	field.current.pos = 3
+	await shot("dismiss-menu")
+	select("解雇部将")
+	check(page() == "members" and field.current.extra.ids == [177, 171, 135], "仅显示战后招降者")
+	if errors:
+		return
+	await shot("dismiss-list")
+	press()
+	check(page() == "confirm" and "司马懿" in field.current.title and field.current.pos == 0, "按姓名二次确认")
+	await shot("dismiss-ask")
+	press()
+	check(page() == "members" and field.s.advisor == 177, "默认取消")
+	press(KEY_X)
+	check(page() == "shop" and field.current.pos == 3, "名册返回")
+	select("解雇部将")
+	press()
+	select("解雇")
+	check(page() == "shop" and "司马懿" in field.info, "柜台确认")
+	check(not Former.serving(army, 177) and field.s.advisor == 0, "从队伍移除并卸任")
+	check(_stock(42) == mail_before + 1 and _stock(88) == pills_before + 3, "整套行装回收")
+	check(field.s.gold == gold and field.s.ally_book.has("177"), "保留图鉴和金钱")
+	check(not roster.dismiss(177) and _stock(88) == pills_before + 3, "图鉴旧记录不能再次解雇")
+	var point := Vector2i(335, 103)
+	check(Former.regional(army, point).any(func(v): return v.id == 177), "未切图前已经恢复")
+	await shot("dismiss-done")
+	select("解雇部将")
+	check(field.current.extra.ids == [171, 135], "名册刷新")
+	field.current.pos = 1
+	press()
+	select("解雇")
+	check(not Former.serving(army, 135) and 135 not in field.s.reserve, "待命降将可以解雇")
+	select("结束编成")
+	drain()
+	if errors:
+		return
+	reload_here(9)
+	check(not Former.serving(army, 177) and not Former.serving(army, 135), "读档不会重新入队")
+	check(Former.serving(army, 171) and army.surrendered(171), "保留其他实际招降者")
+	check(Former.regional(army, point).any(func(v): return v.id == 177), "读档后仍可遇见")
+	check(_stock(42) == mail_before + 1 and _stock(88) == pills_before + 3, "读档不重复回收")
+	field.s.flags.wu.merge({"05": true, "06": true, "reported": true})
+	check(wu.roaming, "复命后")
+	visit(42)
+	select("解雇部将")
+	check(field.current.extra.ids == [171], "复命后仅可解雇战后招降者")
+	press()
+	select("解雇")
+	select("结束编成")
+	drain()
+	reload_here(11)
+	check(not Former.serving(army, 171), "可解雇通过野战招降的张辽")
+	if errors:
+		return
+	place_world(point, false, false)
+	encounter_id(177)
+	if errors:
+		return
+	win()
+	await shot("dismiss-encounter")
+	army.rng.seed = reply_seed(Enlist.Response.FREE)
+	select("是")
+	check("加入了队伍" in drain() and 177 in field.s.order, "解雇后再次招降")
+	check(army.loadout(177).is_empty() and army.bag(177).is_empty(), "重招仍空装")
+	reload_here(12)
+	check(Former.regional(army, point).all(func(v): return v.id != 177), "重招后再次排除")
+	for id in field.s.order:
+		if id != 177:
+			army.set_troops(id, 0)
+	check(army.active() == [177] and not roster.dismiss(177), "不可解雇唯一健在者")
+	check(records.restore(1), "恢复主线测试档")
+
+
 func coverage():
 	var pool := {}
 	for team in army.db.battles + army.db.patrols:
@@ -282,6 +449,9 @@ func coverage():
 		check(fight.sides[1].all(func(u): return u.id >= 251), "接诏前不出旧将")
 	check(records.restore(1), "通关档")
 	start_east()
+	regional_encounters()
+	if errors:
+		return
 	var leaders := 0
 	var second := 0
 	var calls := 16384
@@ -322,7 +492,7 @@ func coverage():
 	check(records.write(7) and records.restore(7), "大名册存读")
 	check(field.s.members.size() == n_crew and field.s.members.has("171") and field.s.members.has("67"), "降将与书信身份独立")
 	for post in Former.sites(army.db):
-		check(Former.nearby(army, post[0], false).is_empty(), "收齐后恢复当地巡逻队")
+		check(Former.regional(army, post[0]).is_empty(), "收齐后恢复当地巡逻队")
 	check(records.shared.collection(records, true).size() >= 201, "大图鉴")
 	check(records.restore(1), "切回普通档")
 	check(not wu.active and not field.s.members.has("177"), "不串档")
@@ -337,7 +507,9 @@ func run():
 	ready_game()
 	army = field.army
 	fight = field.fight
-	coverage()
+	await dismissal()
+	if not errors:
+		coverage()
 	if not errors:
 		letters()
 	if not errors and records.restore(1):

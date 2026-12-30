@@ -1,9 +1,8 @@
 extends RefCounted
-## 平魏接诏后，旧将只混入原有巡逻队。位置以原战役和进洞地点为准，不占居民槽。
+## 接诏后按旧战场所属的大地图地区抽将。沿用现有野战入口，不占居民槽。
 const Events = preload("res://game/story/field_tables.gd")
 const Gear = preload("res://game/state/enemy_gear.gd")
-const LAND_RANGE := 14
-const WATER_RANGE := 20
+const Regions = preload("res://game/wu/wu_regions.gd")
 const WEAPONS := [0, 56, 279, 66, 299, 35]
 const DEFENSE := [42, 72, 75]
 # 原卡 $F7DE 表只登记部分城外战。殿内、山寨、关口及过场战补到对应的出入口。
@@ -26,6 +25,7 @@ const SITES := {
 # 只在第六章野外表中的王粲、丁斐、文聘。沿用关中一带的原编号和武将资料。
 const PATROL_ONLY := {148: Vector2i(173, 63), 162: Vector2i(225, 91), 190: Vector2i(209, 78)}
 static var _sites: Array = []
+static var _by_region := {}
 static var _classes := {}
 
 
@@ -53,6 +53,11 @@ static func sites(db: Dictionary) -> Array:
 		built.append([at, ids, chapter(group)])
 	for id in PATROL_ONLY:
 		built.append([PATROL_ONLY[id], [id], 6])
+	for post in built:
+		var zone := Regions.region(post[0], false, false)
+		if not _by_region.has(zone):
+			_by_region[zone] = []
+		_by_region[zone].append(post)
 	_sites = built
 	return _sites
 
@@ -65,14 +70,15 @@ static func serving(army, id: int) -> bool:
 	return false
 
 
-# 同一姓名的不同战役版只取最近一位。一次战斗和整份存档各自按姓名去重。
-static func nearby(army, at: Vector2i, aboard: bool) -> Array:
-	var radius := WATER_RANGE if aboard else LAND_RANGE
+# 船上仍用水军兵表，旧将则取船所在的地界。洞窟传入进洞处的大地图坐标。
+# 区内任意可遇敌格的名单相同。距离只用于同一武将的多个战役版本择一，不限制出现范围。
+static func regional(army, at: Vector2i) -> Array:
+	if _sites.is_empty():
+		sites(army.db)
+	var zone := Regions.region(at, false, false)
 	var found := {}
-	for post in sites(army.db):
+	for post in _by_region.get(zone, []):
 		var distance: int = (post[0] - at).length_squared()
-		if distance > radius * radius:
-			continue
 		for id in post[1]:
 			var name: String = army.who(id)
 			if found.has(name) and found[name].distance <= distance:
@@ -90,7 +96,7 @@ static func mix(army, area: Dictionary, team: Array, roll: int) -> Array:
 	if not area.has("old_battle") or not army.state.flags.has("wu") or (roll & 1) != 0:
 		return team
 	var base_hp := int(team[0].max_hp)
-	var choices := nearby(army, area.old_battle, area.get("aboard", false))
+	var choices := regional(army, area.old_battle)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = roll
 	for i in team.size():

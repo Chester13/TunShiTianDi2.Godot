@@ -73,7 +73,7 @@ godot --headless --path . --script res://tools/story/check_wu_gifts.gd
 godot --headless --path . --script res://tools/battle/check_wu_battles.gd
 ```
 
-`check_wu_enlistment.gd` 校验旧将覆盖、局部编队、信武将离队、重名排除、招降付费、兵力成长、智力学习表和大名册存读。带图形窗口可加 `-- --output=目录` 查看陆战、招降和甲板画面。
+`check_wu_enlistment.gd` 校验七区远近地点的武将名单、水陆编队、信武将离队、重名排除、招降付费、兵力成长、智力学习表和大名册存读。带图形窗口可加 `-- --output=目录` 查看陆战、招降和甲板画面。
 
 路线检查会实际走格、对话、布置战斗和读写存档，部分战斗指定胜负以覆盖后续事件。要检查真实回合的出招、伤害与战果，运行 `check_wu_battles.gd`。用已有主线流程测试档复查时，可在命令末尾加 `-- --story-record`，脚本会读取测试用户目录下的 `isolated_playthrough1/07.sav`。
 

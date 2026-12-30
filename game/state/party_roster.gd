@@ -287,6 +287,37 @@ func sync_story():
 				_return_gear(id)
 
 
+# 只看当前名册中的招降标记。图鉴存有曾经归降的记录，不能据此解雇同名剧情武将。
+func is_surrendered_officer(id: int) -> bool:
+	if not s.flags.has("wu") or (id not in s.order and id not in s.reserve):
+		return false
+	return (
+		not Rules.locked(s, id)
+		and not Rules.stationed(s, id)
+		and army.surrendered(id, s.members.get(str(id), {}))
+	)
+
+
+func dismiss(id: int) -> bool:
+	if not is_surrendered_officer(id):
+		return false
+	if id in s.order and army.standing(id) and army.active().size() <= 1:
+		return false
+	_release_officer(id)
+	army.collection_changed.emit([])
+	return true
+
+
+func _release_officer(id: int):
+	Book.archive(army, id)
+	_return_gear(id)
+	s.order.erase(id)
+	s.reserve.erase(id)
+	s.members.erase(str(id))
+	if s.advisor == id:
+		s.advisor = 0
+
+
 # 接诏、读入旧东征档时清退无限信名册。按实际武将编号核对，不依赖旧版是否写过入队标记。
 # 曾任主线敌将者日后可以凭野战重新招降，不能在读档时再次清退。
 func release_letter_officers() -> int:
@@ -296,13 +327,7 @@ func release_letter_officers() -> int:
 		var key := str(id)
 		if not s.members.has(key) or army.surrendered(id):
 			continue
-		Book.archive(army, id)
-		_return_gear(id)
-		s.order.erase(id)
-		s.reserve.erase(id)
-		s.members.erase(key)
-		if s.advisor == id:
-			s.advisor = 0
+		_release_officer(id)
 		released += 1
 	return released
 

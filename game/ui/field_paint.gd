@@ -116,11 +116,11 @@ func render(control):
 			text(x + 74, y + 35, 131, p.extra.cash, 27, WHITE, 2)
 		return
 	if p.extra.has("greeting"):
-		# 与训练所、客栈共用对白锚点。四项菜单多留一行，底边仍与对白齐平。
+		# 编成所的第四、五项向上扩展，保留原字号和与对白对齐的底边。
 		var bounds: Rect2 = ui.ui.box.choice_bounds(227.)
-		if p.rows.size() == 4:
-			bounds = bounds.grow_side(SIDE_TOP, 42. * ui.ui.box.scale.x)
-		_dialogue_choices(bounds, p.rows, true, 4)
+		if p.rows.size() > 3:
+			bounds = bounds.grow_side(SIDE_TOP, 42. * (p.rows.size() - 3) * ui.ui.box.scale.x)
+		_dialogue_choices(bounds, p.rows, true, maxi(4, p.rows.size()))
 		return
 	if p.extra.get("story", false) or p.extra.get("record_question", false):
 		# 右侧选项框与对白框等高，保留说话人和整页台词。
@@ -203,7 +203,7 @@ func render(control):
 
 func _dialogue_choices(bounds: Rect2, rows: Array, active := true, cap := 8, pinned := false):
 	choice_scale = ui.ui.box.scale.x
-	choices(bounds, rows, p.pos, active, cap, 27 if cap == 4 else 30, pinned)
+	choices(bounds, rows, p.pos, active, cap, 27 if cap in [4, 5] else 30, pinned)
 	choice_scale = 1.
 
 
@@ -1394,16 +1394,21 @@ func _counter_bar(summary: String, question: String, options: Array, selected_in
 func counter_list():
 	var shop: Dictionary = ui.pages[0]
 	var office: bool = shop.extra.get("office", false)
+	var dismissing: bool = p.extra.get("dismissal", false)
 	var summary := "已存 %d/64" % s.store.size()
 	var action := "寄存" if p.id == "deposit" else "取回"
 	var title := "随身物品" if p.id == "deposit" else "寄存物品"
 	if p.id == "members":
 		title = "在队武将"
 		if office:
-			if shop.pos != 2:
-				title = "待命武将"
 			action = shop.rows[shop.pos]
-			summary = "在队 %d/%d" % [s.order.size(), Army.Deployment.limit(s)]
+			if dismissing:
+				title = "降将名册"
+				summary = "降将 %d 人" % p.rows.size()
+			else:
+				if shop.pos != 2:
+					title = "待命武将"
+				summary = "在队 %d/%d" % [s.order.size(), Army.Deployment.limit(s)]
 		else:
 			action = "选择物品" if shop.pos == 0 else "交给武将"
 	_counter_frames()
@@ -1418,12 +1423,16 @@ func counter_list():
 			ui.draw_rect(rect, Color("484036"))
 			cursor(123, y)
 		text(148, y, 365, p.rows[i], 27, GOLD if i == p.pos else WHITE)
+		if dismissing:
+			var member_id: int = p.extra.ids[i]
+			var role := "军师" if s.advisor == member_id else ("在队" if member_id in s.order else "待命")
+			text(387, y, 124, role, 26, GOLD if i == p.pos else DIM, 2)
 	if p.id == "members":
 		_counter_member(p.extra.ids[p.pos], office)
 	else:
 		var items: Array = s.store if p.id == "withdraw" else army.bag(p.extra.id)
 		_counter_goods(items[p.pos][0])
-	_counter_bar(summary, p.title, [action, "离开" if office else "返回"], 0)
+	_counter_bar(summary, p.title, [action, "离开" if office and not dismissing else "返回"], 0)
 
 
 func _counter_member(id: int, office: bool):

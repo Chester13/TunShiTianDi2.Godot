@@ -1320,12 +1320,14 @@ func service(row: Dictionary, greeting := ""):
 			)
 			market_tab(0)
 		0x56:
+			var commands := ["查看部将", "编入队伍", "离开队伍"]
+			if ui.wu.active:
+				commands.append_array(["解雇部将", "结束编成"])
+			else:
+				commands.append("离开")
 			go(
-				"shop",
-				"编成所",
-				["查看部将", "编入队伍", "离开队伍", "离开"],
-				office,
-				{"greeting": greeting, "office": true, "cancel": office.bind(3)}
+				"shop", "编成所", commands, office,
+				{"greeting": greeting, "office": true, "cancel": office.bind(-1)}
 			)
 		0x79, 0x7a:
 			go("shop", "役所", ["保存记录", "读取记录", "离开"], _record_service, {"greeting": greeting})
@@ -1595,9 +1597,34 @@ func office_reply(event: String, id := 0):
 
 func transfer_officer(id: int, joining: bool):
 	ui.campaign.roster.transfer(id, joining)
+	_refresh_office_party()
+
+
+func _refresh_office_party():
 	if ui.wu.unlocked and ui.campaign.code == "9A":
 		ui.wu.residents.attendants()
 	update_walk()
+
+
+func _ask_dismissal(id: int):
+	var name: String = army.who(id)
+	if s.advisor == id:
+		name = "军师" + name
+	confirm("解雇%s？行装将退回辎重。" % name, _dismiss_officer.bind(id), "解雇")
+
+
+func _dismiss_officer(id: int):
+	var roster = ui.campaign.roster
+	if not roster.is_surrendered_officer(id):
+		back()
+		alert("只能解雇东征后招降的武将。")
+		return
+	if not roster.dismiss(id):
+		office_reply("last", id)
+		return
+	_refresh_office_party()
+	back()
+	alert("已解雇%s，行装已退回辎重。" % army.who(id))
 
 
 func office(k: int):
@@ -1638,10 +1665,22 @@ func office(k: int):
 					transfer_officer(id, false)
 					office_reply("left", id)
 			)
+		3:
+			if not ui.wu.active:
+				office_reply("cancel")
+				return
+			var ids: Array = (s.order + s.reserve).filter(ui.campaign.roster.is_surrendered_officer)
+			# members 的空列表代表全队，这里必须先处理没有降将的情况。
+			if ids.is_empty():
+				alert("尚无可解雇的降将。")
+				return
+			members("要解雇哪位降将？", _ask_dismissal, ids)
+			current.extra.dismissal = true
+			return
 		_:
 			office_reply("cancel")
 			return
-	current.extra.cancel = office.bind(3)
+	current.extra.cancel = office.bind(-1)
 
 
 # 日版 $8CCB–$8CEB 只保留最后丢下的一件。坐标随地图原点换算，
