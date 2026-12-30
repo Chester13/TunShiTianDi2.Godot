@@ -165,7 +165,12 @@ func objective() -> String:
 	var local: String = quests.hint(ui.campaign.code)
 	if local.is_empty():
 		local = town.hint(ui.campaign.code)
-	return (local if local else Stage.hint(progress)) + " · 东征"
+	if local.is_empty():
+		# 暂缓接令的旧档也可能已乘过船，在洛阳接令时仍应指向孟津。
+		var at_start: bool = ui.campaign.code in ["9A", "8C", "1B"]
+		var departed: bool = ui.campaign.ferry.canal.riding or (not at_start and field.s.flags.has("moored"))
+		local = Stage.hint(progress, departed)
+	return local + " · 东征"
 
 
 func arrived(code: String):
