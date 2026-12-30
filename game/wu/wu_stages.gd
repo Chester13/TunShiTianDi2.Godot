@@ -47,7 +47,7 @@ static func valid(s: Dictionary) -> bool:
 		return false
 	if p.has("reported") and not p.has("06"):
 		return false
-	if p.has("07A") and (not p.has("06") or p.clues != 3):
+	if p.has("07A") and (not p.has("06") or p.clues == 0):
 		return false
 	return not p.has("07B") or p.has("07A")
 
@@ -61,7 +61,7 @@ static func convoy(p: Dictionary) -> bool:
 
 
 static func evidence(p: Dictionary) -> bool:
-	return p.has("01") and p.has("02") and (p.has("03") or p.has("copy"))
+	return p.has("01") and p.has("02") and (p.has("03") or p.has("copy") or p.has("seal"))
 
 
 static func hint(p: Dictionary) -> String:

@@ -44,7 +44,7 @@ func run():
 	reload_here()
 	check("伯符" in visit(232) and "案卷" in visit(233), "殿内各有交代")
 	leave()
-	check("补网" in visit(210) and "影" in visit(212), "两处雨讯")
+	check("补网" in visit(210) and wu.progress.clues == 1, "一处雨讯即可寻于吉")
 	reload_here()
 	visit(211)
 	encounter("07A")

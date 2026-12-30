@@ -40,11 +40,11 @@ func room_key() -> String:
 
 func hint(code: String) -> String:
 	if code == "41" and not progress.has("01") and not progress.has("06"):
-		return ["西民居问水工", "借船或在东南求雨", "东南民居开渠", "城东湖边会陆逊"][progress.water]
+		return ["东南求雨或南郡借船", "借船或在东南求雨", "东南民居开渠", "城东湖边会陆逊"][progress.water]
 	if code == "42" and not progress.has("02") and not progress.has("06"):
 		if progress.water == Water.CHANNEL:
 			return "东南民居借船"
-		return "查白衣客或先问烽卒"
+		return "向烽卒报信" if progress.has("watch") and not progress.has("alarm") else "查白衣客"
 	if code == "26" and not Stage.convoy(progress) and not progress.has("06"):
 		return wu.shiting.hint()
 	if code == "37":
@@ -53,7 +53,7 @@ func hint(code: String) -> String:
 		if wu.between:
 			return "池东寻于吉"
 		if not progress.has("07B"):
-			return "西市访雨或回朝"
+			return "西市找补网人" if progress.clues else "问送水人或掌灯人"
 	return ""
 
 
@@ -98,7 +98,7 @@ func populate(code: String):
 				continue
 			if code == "37" and p.actor == 211 and progress.has("06"):
 				person(
-					211, POND if wu.between else Vector2i(17, 32), "于吉" if progress.clues == 3 else "补网人"
+					211, POND if wu.between else Vector2i(17, 32), "于吉" if progress.clues else "补网人"
 				)
 			else:
 				person(p.actor, Vector2i(p.xy[0], p.xy[1]), p.who)
@@ -348,7 +348,7 @@ func _yiling(id: int) -> String:
 		return "樵夫｜吴兵撤走了。留下的柴，够全街过冬。"
 	if soaked:
 		return "樵夫｜连最底下那层柴都湿透了。陆逊还在城东湖边。"
-	return "樵夫｜陆逊在城东湖边。南街满是油柴，先问西街民居的老水工。"
+	return "樵夫｜陆逊在城东湖边。南街满是油柴，东南民居能开渠。"
 
 
 func resident(job: String):
@@ -373,9 +373,7 @@ func resident(job: String):
 				wu.quote("船匠｜这批水船原是运粮的。旱了三个月，如今水比米贵。")
 			elif progress.water == Water.FLOODED:
 				wu.quote("船匠｜听说夷陵的渠里已经有水了。")
-			elif progress.water < Water.CHANNEL:
-				wu.quote("船匠｜夷陵西街有个老水工。他要是肯开渠，我这几条船就用得上。")
-			elif progress.water == Water.CHANNEL:
+			elif progress.water in [Water.NONE, Water.CHANNEL]:
 				progress.water = Water.BOATS
 				wu.quote("船匠｜我叫儿子们把水船撑到夷陵。你去东南民居，叫守渠人开闸！")
 			else:
@@ -417,13 +415,12 @@ func resident(job: String):
 func sluice():
 	if progress.has("01") or progress.has("06") or progress.water == Water.FLOODED:
 		wu.quote("守渠人｜渠水漫进了柴垛。连我脚上的鞋都湿透了。" if progress.water == Water.FLOODED else "守渠人｜今年先把渠清一清。来年稻田也用得上。")
-	elif progress.water == Water.NONE:
-		wu.quote("守渠人｜闸门不敢乱开。去西街民居，问问修这渠的老师傅。")
 	elif progress.water == Water.BOATS:
 		wu.ask("开闸引水，浸透南街油柴？", flood.bind(false))
 	elif 8 in ui.field.s.order and ui.field.army.standing(8) and ui.field.army.bag_index(8, 0x6a) >= 0:
 		wu.ask("请孔明用六甲天书行雨？", flood.bind(true))
 	else:
+		progress.water = Water.CHANNEL
 		wu.quote("守渠人｜孔明随身带着六甲天书就能行雨。没带也成，南郡东南那户船匠有水船。")
 
 
@@ -459,7 +456,7 @@ func palace(id: int):
 		231:
 			if Stage.convoy(progress) and Stage.evidence(progress):
 				wu.speak(
-					[["孙权", "船上几句口供，也能定孤的罪？"], ["鲁肃", "木牌、印信俱在。运粮的人也到了。"]],
+					[["孙权", "船上几句口供，也能定孤的罪？"], ["鲁肃", "木牌与凭据俱在。运粮的人也到了。"]],
 					func(): wu.ask("请江东父老上殿对证？", trial, func(): wu.challenge("06"))
 				)
 			else:
@@ -516,10 +513,10 @@ func market(id: int):
 			wu.quote("于吉｜雨来得正好。听听那边，米在锅里响了。")
 		elif wu.between:
 			wu.ask("迎战雨中五影？", func(): wu.engage("07B"))
-		elif progress.clues == 3:
+		elif progress.clues:
 			wu.speak(wu.chapter("07A").intro, func(): wu.challenge("07A"))
 		else:
-			wu.quote("补网人｜问问东边送水的孩子。" if not (progress.clues & 1) else "北街掌灯人瞧见过四个影子。")
+			wu.quote("补网人｜送水人和掌灯人都见过异象。问一个便知。")
 		return
 	var bit: int = {210: 1, 212: 2}.get(id, 0)
 	if bit and (progress.clues & bit) == 0:

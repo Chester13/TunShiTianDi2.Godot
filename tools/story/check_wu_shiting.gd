@@ -20,9 +20,10 @@ func run():
 	for path in ["先送", "后送", "不送"]:
 		check(records.restore(3), "独立分支 " + path)
 		var warn: bool = path != "不送"
-		check("车辙" in inspect(29, 5), "井沿只是提示")
-		check("井" in visit(156), "车夫的线索")
-		check("截粮" in inspect(29, 5), "军令")
+		if path == "后送":
+			check("井" in visit(156), "车夫的线索")
+		check("截粮" in inspect(29, 5) and wu.progress.intel == Stage.Intel.ORDER, "可直接查井取得军令")
+		check("空" in inspect(29, 5), "不可重复取军令")
 		if path == "先送":
 			dispatch()
 		check("断发" in visit(157), "周鲂断发")

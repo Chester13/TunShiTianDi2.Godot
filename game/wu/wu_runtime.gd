@@ -217,8 +217,13 @@ func challenge_gate(key: String):
 	if key == "01":
 		lure()
 		return
-	if key == "03" and (progress.has("copy") or (progress.has("01") and progress.has("02"))):
-		var proof := "冀州那张放行牒……" if progress.has("copy") else "连木牌都找到了……"
+	# 取得印样可以直接交鲁肃辨认，冀州核印仍是可走的旧路线。
+	if key == "03" and (progress.has("seal") or progress.has("copy") or (progress.has("01") and progress.has("02"))):
+		var proof := "连木牌都找到了……"
+		if progress.has("copy"):
+			proof = "冀州那张放行牒……"
+		elif progress.has("seal"):
+			proof = "这印样正是孙家的私印。"
 		speak(
 			[["鲁肃", proof + "西门那夜的事，终究瞒不住。"], ["诸葛亮", "子敬，若想保住这本值宿簿，先把城门打开。"]],
 			func(): ask("独自赴席，请鲁肃开城？", _banquet, func(): challenge("03"))
@@ -247,7 +252,7 @@ func lure():
 	if progress.has("05"):
 		rows = [["陆逊", "要找船家那半块木牌？随我进城拿。"]]
 	if progress.water != Stage.Water.FLOODED:
-		var warning: Array = ["西街的老水工知道怎么破火。", "先借水船，或去东南求雨。", "水船到了，还得去东南开闸。"]
+		var warning: Array = ["东南民居能求雨，也可去南郡借船。", "先借水船，或去东南求雨。", "水船到了，还得去东南开闸。"]
 		rows.append(["军士", "南街有油！" + warning[progress.water]])
 	speak(rows, func(): ask("随陆逊追入城中？", chase_lu, func(): quote(chapter("01").no)))
 

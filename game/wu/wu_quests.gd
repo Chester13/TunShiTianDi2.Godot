@@ -47,13 +47,11 @@ func hint(code: String) -> String:
 			if progress.has("copy") or progress.has("06"):
 				return ""
 			if progress.has("seal"):
-				return "冀州大殿核印"
+				return "江夏出示印样或冀州核印"
 			if progress.has("engraver"):
 				return "徐州东巷上屋西北角"
-			if progress.has("veteran"):
+			if progress.has("veteran") or progress.has("clerk"):
 				return "徐州东巷访刻印匠"
-			if progress.has("clerk"):
-				return "青州寻守城老卒"
 		"8E", "8F", "80", "6D", "R47-4":
 			if progress.has("CC") and can_claim("horse"):
 				return "天水东街找茶商"
@@ -66,24 +64,20 @@ func hint(code: String) -> String:
 				return "武陵村访锦帆"
 		"4E", "4C", "4B", "57", "94", "93", "86":
 			if progress.has("shipment") and not progress.has("plans"):
-				return "河坝石壁取图纸"
+				return "河坝守闸人处取图"
 			if progress.has("plans") and not progress.has("spear"):
 				return "汉中大殿交图"
 			if progress.has("smith") and not progress.has("shipment"):
 				return "河坝问守闸人"
 		"39", "23", "24", "25", "3C":
-			if progress.has("reunion") and can_claim("reunion"):
-				return "襄阳城南见孩子"
-			if progress.has("found_mother") and not progress.has("reunion"):
+			if progress.has("reunion"):
+				return "襄阳城南见孩子" if can_claim("reunion") else ""
+			if progress.has("found_mother"):
 				return "襄阳报平安"
-			if progress.has("weaver") and not progress.has("lost_child"):
-				return "襄阳城南寻孩子"
-			if progress.has("weaver") and not progress.has("found_mother"):
+			if progress.has("weaver") or progress.has("lost_child"):
 				return "新野东北布庄寻人"
-			if progress.has("lost_child") and not progress.has("reunion"):
-				return "江夏三村访织户"
 		"28", "36":
-			if not progress.has("wind") and not progress.has("05"):
+			if not progress.has("wind") and wu.voyage.blockade():
 				return "山上拜访卑弥呼"
 	return ""
 
@@ -152,14 +146,14 @@ func _seal_case(code: String, room: String, id: int) -> bool:
 			wu.speak([["书佐", "印角缺了一点，跟西门的放行牒分毫不差。"], ["书佐", "是孙权的私印。拿原牒去江夏赴席，或直接到柴桑作证吧。"]])
 		else:
 			progress.clerk = true
-			wu.quote("书佐｜从魏府缴来的放行牒上有枚残印。青州北街的老卒，认得刻印的人。")
+			wu.quote("书佐｜这张放行牒只剩半枚印。徐州东巷住着刻印匠，青州的老卒也认识他。")
 	elif code == "18" and id == 94 and not progress.has("copy"):
 		progress.veteran = true
 		wu.quote("老卒｜徐州城东有两间民房。南边那间住着我兄长，孙家的印是他刻的。")
 	elif room == "02/25/16" and id == 218 and not progress.has("copy"):
 		progress.engraver = true
 		wu.quote(
-			"刻印匠｜我把印样塞在北边隔壁那屋的西北角。进屋面朝墙根的杂物，查一查。" if not progress.has("seal") else "刻印匠｜把印样拿到冀州，交给大殿里的书佐。"
+			"刻印匠｜我把印样塞在北边隔壁那屋的西北角。进屋面朝墙根的杂物，查一查。" if not progress.has("seal") else "刻印匠｜把印样交给江夏鲁肃，或到冀州大殿核印。"
 		)
 	elif code == "10" and id == 70 and progress.has("copy"):
 		wu.quote("居民｜书佐说签发的人查到了。他眼睛花了，可那双手还稳得很。")
@@ -175,7 +169,7 @@ func investigate() -> bool:
 		if target in [SEAL, SEAL + Vector2i.LEFT, SEAL + Vector2i.UP, SEAL + Vector2i.UP + Vector2i.LEFT]:
 			progress.seal = true
 			host.sfx.play(0x1d)
-			wu.quote("旁白｜墙根压着一张旧印样，背面写着“冀州府存验”。")
+			wu.quote("旁白｜墙根压着一张旧印样。可给江夏鲁肃看，也可去冀州核印。")
 			return true
 	if ui.campaign.code == "57" and progress.has("shipment") and not progress.has("plans"):
 		if cell == ROPE or target in [ROPE, ROPE + Vector2i.UP]:
@@ -251,7 +245,7 @@ func _family(code: String, room: String, id: int) -> bool:
 		wu.quote("织户｜会绣燕子的妇人？她在新野东北角最北边那家布庄，天天打听襄阳的孩子。")
 	elif room == WEAVER and id == MOTHER:
 		if not progress.has("lost_child"):
-			wu.quote("绣娘｜我儿的袖口绣着一对燕子。听说襄阳城南有个找娘的孩子……")
+			wu.quote("绣娘｜我儿袖口绣着一对燕子。听说襄阳城南有个找娘的孩子，我这就去看看！", _leave_shop)
 		else:
 			wu.quote("绣娘｜燕子一大一小？那是我儿！我这就去襄阳。", _leave_shop)
 	elif room == WEAVER and id == 218 and progress.has("found_mother"):
@@ -287,7 +281,9 @@ func _river(code: String, room: String, id: int) -> bool:
 		elif progress.has("plans"):
 			wu.quote("守闸人｜枪送去了，图纸也有了。快到汉中大殿找督运官吧。")
 		elif progress.has("shipment"):
-			wu.quote("守闸人｜往西两步，再往北一步。石壁下的图纸可别落了。")
+			# 旧记录开过闸但未拾图，原石壁仍可调查，也能直接向守闸人取回。
+			progress.plans = true
+			wu.quote("守闸人｜开闸冲出的图纸我收好了。带去汉中大殿吧。")
 		else:
 			progress.smith = true
 			wu.speak([["守闸人", "三道闸，先开哪一道？涪水南街的水工知道。"]], func(): sluices([]))
@@ -323,8 +319,9 @@ func sluices(order: Array):
 				wu.quote("守闸人｜水倒灌了！都关上，再来。先迎落日，再迎朝阳。")
 			else:
 				progress.shipment = true
+				progress.plans = true
 				host.sfx.play(host.sfx.TRAVEL)
-				wu.quote("守闸人｜中闸也开了！图纸被水冲到我西边两步、北边一步的石壁下，取了带去汉中大殿。"),
+				wu.quote("守闸人｜中闸也开了！这卷黑龙枪图纸请收好，带去汉中大殿。"),
 		{
 			"greeting": "守闸人：先开哪一道？" if order.is_empty() else "守闸人：%s开了。下一道呢？" % order[0],
 			"cancel": ui.field.close
@@ -340,13 +337,18 @@ func _wind(code: String, id: int) -> bool:
 		if progress.has("wind") or progress.has("04") or progress.has("05"):
 			wu.quote("卑弥呼｜等船过了东海，莫忘回头看看。圣山顶上那片白云，就是我在送你们。")
 		elif not progress.has("swell") and not ui.campaign.roster.carries(0x71):
-			wu.quote("卑弥呼｜没带秘法书？到山南村里问渔人，潮水第二次往哪边去。")
+			# 不强迫先下圣山跑村庄。听完潮向后可以当场借风。
+			wu.ask("顺着第二阵西去的潮水借回风？", _catch_wind)
 		else:
-			progress.wind = true
-			wu.quote("卑弥呼｜见白旗就趁回风起帆。黄盖的火船迎风倒转，你们先出手！")
+			_catch_wind()
 	else:
 		return false
 	return true
+
+
+func _catch_wind():
+	progress.wind = true
+	wu.quote("卑弥呼｜见白旗就趁回风起帆。黄盖的火船迎风倒转，你们先出手！")
 
 
 # 旧版赠品沿用原领取键。reunion 同时表示团聚，只有拾取记录能证明领过谢礼。

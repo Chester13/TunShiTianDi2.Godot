@@ -31,7 +31,7 @@ func run():
 			finish()
 			return
 		step(-Vector2(d))
-		check("西街" in drain() and page() == "confirm", "陆逊邀战")
+		check("东南" in drain() and page() == "confirm", "陆逊邀战")
 		select("否")
 		drain()
 		check(not ui.busy() and cell() == near_lu, "拒绝追击后自由走动")
@@ -60,8 +60,7 @@ func run():
 	enter(3, 18, "S45-12")
 	check("暗渠" in visit(262) and wu.progress.water == Stage.Water.CHANNEL, "暗渠")
 	reload_here()
-	leave()
-	leave()
+	check(records.restore(3) and wu.progress.water == Stage.Water.NONE, "未问水工也能先借船")
 	enter(247, 247, "42")
 	enter(27, 22, "S45-12")
 	check("水船" in visit(273) and wu.progress.water == Stage.Water.BOATS, "借水船")
