@@ -3,6 +3,7 @@ extends "res://game/wu/wu_stages.gd".Part
 const Stage = preload("res://game/wu/wu_stages.gd")
 const Exit = preload("res://game/world/story_exit.gd")
 const Water = Stage.Water
+const Items = preload("res://game/battle/combat_items.gd")
 const LU_XUN := 266
 const POND := Vector2i(30, 29)
 const AMBUSH_EXITS := {
@@ -36,7 +37,11 @@ func room_key() -> String:
 
 func hint(code: String) -> String:
 	if code == "41" and not progress.has("01") and not progress.has("06"):
-		return ["东南求雨或南郡借船", "借船或在东南求雨", "东南民居开渠", "城东湖边会陆逊"][progress.water]
+		if can_pray():
+			return "城东见陆逊，孔明可求雨"
+		if progress.water == Water.FLOODED:
+			return "城东湖边会陆逊"
+		return "东南民居开渠" if progress.water == Water.BOATS else "南郡借船或城东迎敌"
 	if code == "42" and not progress.has("02") and not progress.has("06"):
 		if progress.water == Water.CHANNEL:
 			return "东南民居借船"
@@ -338,10 +343,10 @@ func resident(job: String):
 				wu.quote("老水工｜水船到了，去东南那户人家开闸。")
 				return
 			if progress.water == Water.CHANNEL:
-				wu.quote("老水工｜东南民居能开闸。带六甲天书去，或问南郡东南的船匠借水船。")
+				wu.quote("老水工｜东南民居能开闸。孔明有六甲天书，去城东见陆逊时就能求雨。")
 				return
 			progress.water = Water.CHANNEL
-			wu.speak([["老水工", "南街柴垛下有暗渠。灌满水，就不怕火。"], ["老水工", "守闸人住东南。请孔明用六甲天书求雨，或去南郡东南借水船。"]])
+			wu.speak([["老水工", "南街柴垛下有暗渠。灌满水，就不怕火。"], ["老水工", "守渠人住东南。孔明有六甲天书，到城东就能求雨。也可去南郡东南借水船。"]])
 		"boats":
 			if progress.has("01") or progress.has("06"):
 				wu.quote("船匠｜这批水船原是运粮的。旱了三个月，如今水比米贵。")
@@ -364,21 +369,34 @@ func resident(job: String):
 				wu.quote("渔妇｜白衣客袖口缝着黑线。快告诉城里的烽卒！")
 
 
+# 葫芦谷可以不读天书就取胜。只查现有天书和孔明，沿用队伍的剧情道具查找规则。
+func can_pray() -> bool:
+	return (
+		progress.water != Water.FLOODED
+		and 8 in ui.field.s.order
+		and ui.field.army.standing(8)
+		and ui.campaign.roster.carries(Items.RAIN_BOOK)
+	)
+
+
 func sluice():
 	if progress.has("01") or progress.has("06") or progress.water == Water.FLOODED:
 		wu.quote("守渠人｜渠水漫进了柴垛。连我脚上的鞋都湿透了。" if progress.water == Water.FLOODED else "守渠人｜今年先把渠清一清。来年稻田也用得上。")
 	elif progress.water == Water.BOATS:
 		wu.ask("开闸引水，浸透南街油柴？", flood.bind(false))
-	elif 8 in ui.field.s.order and ui.field.army.standing(8) and ui.field.army.bag_index(8, 0x6a) >= 0:
-		wu.ask("请孔明用六甲天书行雨？", flood.bind(true))
+	elif can_pray():
+		wu.ask("请孔明用六甲天书求雨？", flood.bind(true))
 	else:
 		progress.water = Water.CHANNEL
-		wu.quote("守渠人｜孔明随身带着六甲天书就能行雨。没带也成，南郡东南那户船匠有水船。")
+		wu.quote("守渠人｜孔明可用六甲天书求雨。没有天书，南郡东南的船匠也能借水船。")
 
 
-func flood(book: bool):
+func flood(book: bool, after_rain := Callable()):
 	progress.water = Water.FLOODED
 	host.sfx.play(0x34 if book else host.sfx.TRAVEL)
+	if after_rain.is_valid():
+		wu.speak([["军士", "雨下来了！南街的柴垛全湿透了！"]], after_rain)
+		return
 	wu.speak(
 		[
 			["诸葛亮", "六甲天书在此。开闸，接雨！"] if book else ["船匠", "船已排成一线。拔掉木塞，开闸！"],

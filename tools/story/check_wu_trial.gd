@@ -36,11 +36,13 @@ func run():
 	enter(189, 262, "41")
 	check(wu.progress.water == Stage.Water.NONE, "没找水工也可求雨")
 	enter(23, 24, "14")
-	if field.army.bag_index(8, 106) < 0:
-		field.army.bag(8).append([106, 1, false])
+	if not ui.campaign.roster.carries(Army.Items.RAIN_BOOK):
+		field.army.bag(8).append([Army.Items.RAIN_BOOK, 1, false])
 	visit(265)
+	check("六甲天书" in field.current.get("title", ""), "守渠人只认六甲天书")
 	select("是")
 	drain()
+	check(ui.campaign.roster.carries(Army.Items.RAIN_BOOK), "守渠人求雨不耗书")
 	leave()
 	leave()
 	go(197, 259, true)

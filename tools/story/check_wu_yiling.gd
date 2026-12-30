@@ -24,6 +24,15 @@ func run():
 	reload_here(3)
 	# 城东是内湖，不能从陆逊身旁下水。原渡口在北面。
 	check(not wu.voyage.at_dock(Stage.YILING_BANK, Stage.YILING_BANK + Vector2i.RIGHT), "城东湖边不是渡口")
+	# 从战前旧档分出硬打、当面求雨和借船三条路线。
+	while ui.campaign.roster.remove_item(Army.Items.RAIN_BOOK):
+		pass
+	check(records.write(3), "无天书的起点")
+	check_rain_at_bank()
+	if errors:
+		finish()
+		return
+	check(records.restore(3), "未携天书仍可直接追击")
 	# 从三面接近陆逊，守城武将不占据真正的城门。
 	for d in [Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN]:
 		var near_lu: Vector2i = Stage.YILING_BANK + d
@@ -119,3 +128,31 @@ func run():
 	check("放了水" in visit(262), "水工救火的结果")
 	reload_here()
 	finish()
+
+
+func check_rain_at_bank():
+	var roster = ui.campaign.roster
+	check("夷陵" in field.paint.item_hint(Army.Items.RAIN_BOOK), "天书提示夷陵求雨")
+	field.army.bag(8).append([Army.Items.SECRET_BOOK, 1, false])
+	go(197, 259, true)
+	press()
+	var text := drain()
+	check("南郡" in text and "六甲天书" not in text and page() == "confirm", "秘法书不能求雨")
+	select("否")
+	drain()
+	check(records.restore(3), "恢复未借船记录")
+	field.army.stash(Army.Items.RAIN_BOOK)
+	check(not roster.carries(Army.Items.SECRET_BOOK) and field.army.bag_index(8, Army.Items.RAIN_BOOK) < 0, "天书在辎重")
+	go(197, 259, true)
+	press()
+	check("六甲天书" in drain() and page() == "confirm", "见陆逊直接求雨")
+	select("否")
+	drain()
+	check(not ui.busy() and wu.progress.water == Stage.Water.NONE, "暂不追击不提前破火")
+	reload_here(6)
+	press()
+	if begin_fight("01"):
+		check(wu.progress.water == Stage.Water.FLOODED, "直接求雨成功")
+		check(field.fight.round_no == 1 and not field.fight.field_fire and not field.fight.round_fire(), "无偷袭无火攻")
+		check(roster.carries(Army.Items.RAIN_BOOK), "求雨保留天书")
+		finish_fight("01")

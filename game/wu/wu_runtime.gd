@@ -256,9 +256,13 @@ func lure():
 	var rows: Array = chapter("01").intro.duplicate()
 	if progress.has("05"):
 		rows = [["陆逊", "要找船家那半块木牌？随我进城拿。"]]
+	if town.can_pray():
+		rows.append(["诸葛亮", "南街的柴垛浇过油。待我用六甲天书求一场雨。"])
+		speak(rows, func(): ask("求雨后追击陆逊？", town.flood.bind(true, chase_lu), func(): quote(chapter("01").no)))
+		return
 	if progress.water != Stage.Water.FLOODED:
-		var warning: Array = ["东南民居能求雨，也可去南郡借船。", "先借水船，或去东南求雨。", "水船到了，还得去东南开闸。"]
-		rows.append(["军士", "南街有油！" + warning[progress.water]])
+		var warning := "水船到了，还得去东南开闸。" if progress.water == Stage.Water.BOATS else "可去南郡借水船，在夷陵东南开闸。"
+		rows.append(["军士", "南街有油！" + warning])
 	speak(rows, func(): ask("随陆逊追入城中？", chase_lu, func(): quote(chapter("01").no)))
 
 
