@@ -91,7 +91,7 @@ static func hint(p: Dictionary) -> String:
 		return "南郡访船家或走江夏"
 	if p.has("02"):
 		return "樊城渡往江夏或柴桑"
-	return "孟津渡选走夷陵或江夏"
+	return "孟津渡登船 · 夷陵或江夏"
 
 
 class Part:

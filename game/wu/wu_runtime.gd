@@ -92,7 +92,7 @@ func _depart():
 	residents.populate(ui.campaign.code)
 	town.populate(ui.campaign.code)
 	host.refresh()
-	speak([["刘备", "关羽、张飞、关兴都已交还守印，可从编成所调遣。"], ["军士", "洛阳西北，过荥阳关到孟津。只能在渡口上下船。上船自由掌舵，按确定可请船家领航。"]])
+	speak([["刘备", "关羽、张飞、关兴已交还守印。可到各城的编成所调遣。"], ["军士", "洛阳西北，过荥阳关到孟津。只能在渡口上下船，沿途须自行掌舵。"]])
 
 
 func talk(slot: int) -> bool:
@@ -141,9 +141,9 @@ func _palace_guard(slot: int):
 	elif slot == 476:
 		quote("关羽｜子敬答应的事，从不食言。" if progress.has("banquet") else "关羽｜若要赴江夏之会，算关某一个。")
 	elif slot == 477:
-		quote("张飞｜东征还缺人手？跟那边的军吏说一声，俺就来！")
+		quote("张飞｜东征还缺人手？去编成所说一声，俺就来！")
 	else:
-		quote("关兴｜出南门前，可找门边的驿卒备马。")
+		quote("关兴｜出城往西北，过荥阳关，再往北就是孟津渡。")
 
 
 func report_home():

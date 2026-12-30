@@ -6,7 +6,7 @@ func run():
 	ready_game()
 	start_east()
 	prepare_boat()
-	pilot("柴桑")
+	sail_to(Vector2i(304, 215))
 	go(309, 214, false, true)
 	step(Vector2.RIGHT)
 	check(not wu.progress.has("04"), "自行绕开水战")

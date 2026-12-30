@@ -1,5 +1,5 @@
 extends "res://tools/support/wu_journey.gd"
-## 各渡口和驿站的往返、跨海、下船与水上读档，覆盖未接令和出征两种进度。
+## 各渡口的往返、手动跨海、下船与水上读档，覆盖未接令和出征两种进度。
 
 
 func run():
@@ -13,26 +13,45 @@ func run():
 	verify_edges()
 	verify_obstacle()
 	verify_shore()
-	var cities := {
-		"洛阳孟津": "1B", "冀州驿": "10", "汉中驿": "4C", "天水驿": "8E", "鲁城驿": "90", "高老庄驿": "83", "洛阳驿": "8C"
-	}
-	for name in wu.voyage.POSTS:
-		var gate: Vector2i = wu.voyage.POSTS[name]
-		from_port(name)
-		check(host.tile_flag(cell()) in range(8), "驿站落脚点")
-		reload_here()
-		enter(gate.x, gate.y, cities[name])
-		visit(wu.voyage.COURIER)
-		pilot("洛阳孟津", false)
-		check(cell() == Vector2i(280, 90), "驿站换船")
-		if errors:
-			finish()
-			return
+	# 确认键返回普通行军菜单；原先两个选目的地的入口都已移除。
+	press()
+	check(page() == "root" and ui.campaign.ferry.canal.riding, "船上确认不再选目的地")
+	field.close()
+	sail_to(wu.voyage.MAINLAND)
+	step(Vector2.DOWN)
+	check(host.island_view and cell() == wu.voyage.ISLAND, "由孟津实际划至跨海口")
+	from_port("邪马台")
+	embark()
+	sail_to(wu.voyage.ISLAND)
+	step(Vector2.DOWN)
+	check(not host.island_view and cell() == wu.voyage.MAINLAND, "返回大陆")
+	return_to_luoyang()
+	enter(23, 9, "9A")
+	visit(479)
+	select("是")
+	drain()
+	check(wu.active, "东征军议")
+	prepare_boat()
+	sail_to(Vector2i(304, 215))
+	check(wu.voyage.patrol(), "柴桑正面航道")
+	reload_here()
+	wu.progress["02"] = true
+	dock_at(wu.voyage.REED_PORT, Vector2i.RIGHT)
+	check(wu.progress.has("ferried") and cell() == Vector2i(310, 214), "手动从芦苇渡绕过火船")
+	reload_here()
+	verify_edges()
+	verify_shore()
+	# 单独逐个核对内河和外海的合法岸格，不模拟港口之间有直通航线。
 	for name in wu.voyage.HARBORS:
-		pilot(name)
-		check(cell() == wu.voyage.HARBORS[name] and host.tile_flag(cell()) == 10, "水路落脚点")
+		var water: Vector2i = wu.voyage.HARBORS[name]
+		place_world(water, name == "邪马台", true)
 		reload_here()
-		var landing: Vector2 = host.facing[0]
+		var landing := Vector2.ZERO
+		for delta in STEPS:
+			if wu.voyage.at_dock(water + delta, water):
+				landing = Vector2(delta)
+				break
+		check(landing != Vector2.ZERO, "渡口岸格 " + name)
 		step(landing)
 		check(not ui.campaign.ferry.canal.riding and not ui.busy(), "靠岸 " + name)
 		reload_here()
@@ -49,35 +68,9 @@ func run():
 		if errors:
 			finish()
 			return
-	go(58, 335, false, true)
-	check(host.island_view and not wu.active, "未出征也能出海")
-	step(Vector2.DOWN)
-	check(not host.island_view and cell() == wu.voyage.MAINLAND, "横渡回大陆")
-	reload_here()
-	step(Vector2.DOWN)
-	check(host.island_view and cell() == wu.voyage.ISLAND, "原路返岛")
-	reload_here()
-	go(48, 255, false, true)
+	place_world(Vector2i(48, 255), true, true)
 	step(Vector2.UP)
-	check(not host.island_view and cell() == wu.voyage.MAINLAND, "远洋返回大陆")
-	pilot("洛阳驿")
-	enter(287, 121, "8C")
-	enter(23, 9, "9A")
-	visit(479)
-	select("是")
-	drain()
-	check(wu.active, "东征军议")
-	leave()
-	visit(wu.voyage.COURIER)
-	pilot("柴桑", false)
-	check(cell() == Vector2i(304, 215) and wu.voyage.patrol(), "柴桑正面航道")
-	reload_here()
-	wu.progress["02"] = true
-	pilot("柴桑")
-	check(wu.progress.has("ferried") and cell() == Vector2i(309, 214), "芦苇绕路")
-	reload_here()
-	verify_edges()
-	verify_shore()
+	check("远海" in drain() and host.island_view and cell() == Vector2i(48, 255), "不能从海图任意边缘传送")
 	finish()
 
 
@@ -90,7 +83,7 @@ func verify_obstacle():
 			for d in STEPS:
 				if host.tile_flag(water + d) <= 10:
 					continue
-				wu.voyage.land(water, false, true)
+				place_world(water, false, true)
 				step(Vector2(d))
 				check(not ui.busy() and cell() == water and ui.campaign.ferry.canal.riding, "沿山岸航行不弹窗")
 				return
@@ -110,16 +103,16 @@ func verify_shore():
 				var shore: Vector2i = water + d
 				if host.tile_flag(shore) not in range(8) or ui.campaign.ferry.outward.has(shore):
 					continue
-				wu.voyage.land(water, false, true)
+				place_world(water, false, true)
 				step(Vector2(d))
 				check(not ui.busy() and canal.riding and cell() == water, "普通岸不弹窗、不下船")
-				wu.voyage.land(shore, false, false)
+				place_world(shore, false, false)
 				canal.moored = wu.center(water)
 				step(-Vector2(d))
 				check(not canal.riding and cell() == shore, "旧泊位不能走上船")
 				host.facing[0] = -Vector2(d)
 				check(not wu.voyage.action() and host.dest == host.pos, "普通岸不能确认唤船")
-				wu.voyage.land(start, false, true)
+				place_world(start, false, true)
 				return
 	check(false, "未找到普通水岸")
 
@@ -134,7 +127,7 @@ func verify_edges():
 		else:
 			water.y = 0 if v.y < 0 else size.y - 1
 		var d := Vector2(v)
-		wu.voyage.land(water - v, false, true)
+		place_world(water - v, false, true)
 		step(d)
 		check(cell() == water and not ui.busy(), "能到达最外一格")
 		var steps: int = field.s.steps

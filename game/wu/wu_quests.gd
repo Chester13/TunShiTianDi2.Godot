@@ -1,9 +1,10 @@
 extends "res://game/wu/wu_stages.gd".Part
-## 各地都能直接发现线索。领航、入城和普通柜台不检查任务进度。
+## 各地都能直接发现线索。入城和普通柜台不检查任务进度。
 const Stage = preload("res://game/wu/wu_stages.gd")
 const SEAL := Vector2i(4, 3)
 const ROPE := Vector2i(28, 19)
 const ENVOY := 354
+const GAN_NING := 486
 const BOATMAN := 353
 const MOTHER := 61
 const CHILD := 225
@@ -19,14 +20,15 @@ const WEAVER := "3C/37/9"
 
 func populate(code: String):
 	if code == "39":
-		var child = wu.town.person(CHILD, Vector2i(12, 22), "孩子")
+		var child = wu.town.person(CHILD, wu.town.original_cell(CHILD), "孩子")
 		child.sheet = host.people.frame_set(host.people.cast[60].sheet)
 		if progress.has("found_mother"):
-			var mother = wu.town.person(MOTHER, Vector2i(11, 22), "绣娘")
-			mother.face = Vector2.RIGHT
-			child.face = Vector2.LEFT
+			# 团聚后复用城南东侧原居民的格子，不在孩子身旁挤出新站位。
+			wu.town.remove(228)
+			var mother = wu.town.person(MOTHER, wu.town.original_cell(228), "绣娘")
+			mother.face = Vector2.LEFT
+			child.face = Vector2.RIGHT
 	if wu.town.room_key() == WEAVER and not progress.has("found_mother"):
-		host.people.clear_residents()
 		wu.town.person(MOTHER, Vector2i(6, 4), "绣娘")
 	if code == "57":
 		var keeper = host.people.by_slot(373)
@@ -35,10 +37,9 @@ func populate(code: String):
 	if progress.has("06"):
 		return
 	if code == "6D" and wu.town.room_key() == "8F/5/5" and not progress.has("CC"):
-		host.people.clear_residents()
 		wu.town.person(ENVOY, Vector2i(9, 5), "丁奉")
 	if code == "9B" and not progress.has("WL"):
-		wu.town.person(ENVOY, Vector2i(29, 19), "甘宁")
+		wu.town.person(GAN_NING, wu.town.original_cell(GAN_NING), "甘宁")
 
 
 func hint(code: String) -> String:
@@ -183,7 +184,7 @@ func investigate() -> bool:
 func _convoys(code: String, room: String, id: int, at_war: bool) -> bool:
 	if code == "6D" and id == ENVOY and room == "8F/5/5" and at_war:
 		wu.speak([["丁奉", "这批驿马，征去南郡运米！"], ["驿卒", "他拿的是去年作废的渡书！"]], func(): wu.challenge("CC"))
-	elif code == "9B" and id == ENVOY and at_war:
+	elif code == "9B" and id == GAN_NING and at_war and not progress.has("WL"):
 		wu.speak([["甘宁", "芦苇里都找得到我？"], ["军士", "将军腰间的铃铛，隔岸都听得见。"]], func(): wu.challenge("WL"))
 	elif code == "R47-4" and id == 375 and progress.has("CC"):
 		if can_claim("horse"):
@@ -248,8 +249,6 @@ func _family(code: String, room: String, id: int) -> bool:
 			wu.quote("绣娘｜我儿袖口绣着一对燕子。听说襄阳城南有个找娘的孩子，我这就去看看！", _leave_shop)
 		else:
 			wu.quote("绣娘｜燕子一大一小？那是我儿！我这就去襄阳。", _leave_shop)
-	elif room == WEAVER and id == 218 and progress.has("found_mother"):
-		wu.quote("掌柜｜绣娘去襄阳接孩子了。她走得急，剪子还搁在案上。")
 	else:
 		return false
 	return true
