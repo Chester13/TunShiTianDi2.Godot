@@ -140,15 +140,10 @@ func steer(d: Vector2) -> bool:
 			if host.first_contact(d):
 				land(MAINLAND if overseas else ISLAND, not overseas, true)
 			return true
-		if (
-			wu.active
-			and not host.island_view
-			and at == Stage.YILING_BANK
-			and not progress.has("01")
-			and not progress.has("06")
-		):
+		# 跨海通道先处理。只有真正驶出大地图才提示，沿岸转向不打断操船。
+		if not host.in_bounds(dest):
 			if host.first_contact(d):
-				wu.quote("渡卒｜陆逊在岸上！请从夷陵渡上岸，再去找他。")
+				wu.quote("船家｜前方已是远海。\n再往前就迷航了，掉头吧。")
 			return true
 		if host.tile_flag(at) != 10:
 			return not at_dock(at, pos)

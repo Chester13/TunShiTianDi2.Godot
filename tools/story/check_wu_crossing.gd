@@ -10,6 +10,8 @@ func run():
 	select("否")
 	drain()
 	prepare_boat()
+	verify_edges()
+	verify_obstacle()
 	verify_shore()
 	var cities := {
 		"洛阳孟津": "1B", "冀州驿": "10", "汉中驿": "4C", "天水驿": "8E", "鲁城驿": "90", "高老庄驿": "83", "洛阳驿": "8C"
@@ -74,8 +76,25 @@ func run():
 	pilot("柴桑")
 	check(wu.progress.has("ferried") and cell() == Vector2i(309, 214), "芦苇绕路")
 	reload_here()
+	verify_edges()
 	verify_shore()
 	finish()
+
+
+func verify_obstacle():
+	for x in range(270, 315):
+		for y in range(70, 113):
+			var water := Vector2i(x, y)
+			if host.tile_flag(water) != 10:
+				continue
+			for d in STEPS:
+				if host.tile_flag(water + d) <= 10:
+					continue
+				wu.voyage.land(water, false, true)
+				step(Vector2(d))
+				check(not ui.busy() and cell() == water and ui.campaign.ferry.canal.riding, "沿山岸航行不弹窗")
+				return
+	check(false, "未找到水边障碍")
 
 
 func verify_shore():
@@ -93,7 +112,7 @@ func verify_shore():
 					continue
 				wu.voyage.land(water, false, true)
 				step(Vector2(d))
-				check(canal.riding and cell() == water, "普通岸禁止下船")
+				check(not ui.busy() and canal.riding and cell() == water, "普通岸不弹窗、不下船")
 				wu.voyage.land(shore, false, false)
 				canal.moored = wu.center(water)
 				step(-Vector2(d))
@@ -103,3 +122,31 @@ func verify_shore():
 				wu.voyage.land(start, false, true)
 				return
 	check(false, "未找到普通水岸")
+
+
+func verify_edges():
+	var size: Vector2i = host.grid.get_size()
+	var canal = ui.campaign.ferry.canal
+	for v in STEPS:
+		var water := size / 2
+		if v.x:
+			water.x = 0 if v.x < 0 else size.x - 1
+		else:
+			water.y = 0 if v.y < 0 else size.y - 1
+		var d := Vector2(v)
+		wu.voyage.land(water - v, false, true)
+		step(d)
+		check(cell() == water and not ui.busy(), "能到达最外一格")
+		var steps: int = field.s.steps
+		var track: int = host.bgm.current_track
+		step(d)
+		check(ui.mode == ui.Mode.TALK and ui.pages.size() == 1, "越界只提示一页")
+		check("远海" in drain() and canal.riding and cell() == water and host.pos == host.dest, "留在海界")
+		step(d)
+		check(not ui.busy() and cell() == water, "按住方向不重复弹窗")
+		step(Vector2.ZERO)
+		step(d)
+		check("远海" in drain(), "松开再按重新提示")
+		check(host.bgm.current_track == track and field.s.steps == steps, "受阻不切歌、不计步")
+		step(-d)
+		check(cell() == water - v and canal.riding and not ui.busy(), "掉头后继续航行")
