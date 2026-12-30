@@ -4,12 +4,12 @@
 
 从徐州大殿出发，过五关、访卧龙、战赤壁，直到北伐中原。看完主线片尾，保存并读入通关档，还能在洛阳接下东征军令。
 
-| 1.1.0 版本 | 战役与敌军 | 下载 |
+| 1.1.1 版本 | 战役与敌军 | 下载 |
 | --- | --- | --- |
-| [增强 AI](https://github.com/Quantum-Links/TunShiTianDi2.Godot/tree/main) | 六章主线及伐吴，固定战与攻城战用增强 AI，随机野战沿用 FC 指令 | [Windows x64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.0/TunShiTianDi2-HD2D-v1.1.0-Windows-x64.zip)　[安卓 ARM64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.0/TunShiTianDi2-HD2D-v1.1.0-Android.apk) |
-| [原版 AI](https://github.com/Quantum-Links/TunShiTianDi2.Godot/tree/original-fc-ai) | 六章主线止于平魏，所有战斗均用 FC 日版敌军指令 | [Windows x64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.0/TunShiTianDi2-Original-FC-AI-v1.1.0-Windows-x64.zip)　[安卓 ARM64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.0/TunShiTianDi2-Original-FC-AI-v1.1.0-Android.apk) |
+| [增强 AI](https://github.com/Quantum-Links/TunShiTianDi2.Godot/tree/main) | 六章主线及伐吴，固定战与攻城战用增强 AI，随机野战沿用 FC 指令 | [Windows x64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.1/TunShiTianDi2-HD2D-v1.1.1-Windows-x64.zip)　[安卓 ARM64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.1/TunShiTianDi2-HD2D-v1.1.1-Android.apk) |
+| [原版 AI](https://github.com/Quantum-Links/TunShiTianDi2.Godot/tree/original-fc-ai) | 六章主线止于平魏，所有战斗均用 FC 日版敌军指令 | [Windows x64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.1/TunShiTianDi2-Original-FC-AI-v1.1.1-Windows-x64.zip)　[安卓 ARM64](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/download/v1.1.1/TunShiTianDi2-Original-FC-AI-v1.1.1-Android.apk) |
 
-[百度网盘](https://pan.baidu.com/s/1n-3ockuneh4TQyDRut4VOg?pwd=husi)　提取码 `husi`　｜　[发布说明和 SHA-256 校验文件](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.1.0)
+[百度网盘](https://pan.baidu.com/s/1n-3ockuneh4TQyDRut4VOg?pwd=husi)　提取码 `husi`　｜　[发布说明和 SHA-256 校验文件](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.1.1)
 
 [安装与存档](#安装与存档) · [操作和设置](#操作和设置) · [探索与战斗](#探索与战斗) · [运行源码](#运行源码) · [构建与验证](docs/BUILD.md) · [第一代](https://github.com/Quantum-Links/TunShiTianDi.Godot)
 
@@ -23,10 +23,16 @@
 
 | 平台 | 安装方法 |
 | --- | --- |
-| Windows 64 位 | 下载带 `Windows-x64` 的 ZIP，完整解压后运行 `吞食天地2诸葛孔明传-1.1.0.exe`。同名的 `.pck` 必须和程序放在一起。 |
+| Windows 64 位 | 下载带 `Windows-x64` 的 ZIP，完整解压后运行 `吞食天地2诸葛孔明传-1.1.1.exe`。同名的 `.pck` 必须和程序放在一起。 |
 | Android 7.0 及以上的 ARM64 设备 | 下载带 `Android` 的 APK，按系统提示安装，桌面名称为“诸葛孔明传”。正式版包名为 `com.quantumlinks.tunshitiandi2`，与“孔明传·验证”分开保存数据。 |
 
-游戏内版本显示为 **1.1.0**，对应 [v1.1.0 发布页](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.1.0)。直接游玩请选择上述安装包。发布页的 Source code 是开发工程。
+游戏内版本显示为 **1.1.1**，对应 [v1.1.1 发布页](https://github.com/Quantum-Links/TunShiTianDi2.Godot/releases/tag/v1.1.1)。直接游玩请选择上述安装包。发布页的 Source code 是开发工程。
+
+**1.1.1 修复**
+
+- **低透视城池**　修复查看地图或西蜀地图后，城楼、关隘和村庄周围可能出现的方形底色。地图上的城门和道路位置保持不变。
+- **计策条件**　大地图上以队伍为中心，两格内有丘陵或山岩就能使用木石计，斜角也算。只靠近树林无法使用。城内和特殊战斗按开战地点提示。
+- **选人和布阵**　提示已失去城防、谋略耗尽、免策和策返等状态。陷井计按目标当前兵力和减策显示损兵数。背水阵会区分缺水和敌方已经布阵。
 
 **1.1.0 更新**
 

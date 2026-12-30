@@ -76,7 +76,9 @@ var message := ""
 var result := ""
 const FieldDialogue = preload("res://game/story/field_dialogue.gd")
 var result_codes := PackedInt32Array()
+var on_world_map := true
 var near_water := false
+# $6791 沿用旧字段名。大地图的 3、12 是丘陵和山岩，城中部分建筑也标为 12。
 var near_trees := false
 ## 经验金钱倍率，由大地图设置注入；rewards() 保持原卡纯计算，只在结算时相乘。
 var xp_mult := 1
@@ -171,6 +173,8 @@ func unit(id: int, side: int, slot_index: int) -> Dictionary:
 
 func start(party: Army, group: int, land: int, area: Dictionary = {}, wave: Dictionary = {}) -> void:
 	patrol_area = area if group == RANDOM_ENCOUNTER else {}
+	# 固定战可以换背景，追加战役可直接指定地形条件。提示按开战地图区分。
+	on_world_map = wave.is_empty() and area.get("site", 0) == 0
 	_reset_battle(party, group, land)
 	# 追加战役只提供本场的敌将、阵形和环境。城防不能改动下一场共用的底表。
 	if wave.has("siege"):
