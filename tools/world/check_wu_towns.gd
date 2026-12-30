@@ -177,8 +177,11 @@ func audit(key: String, k: String, trail: Array):
 		note(key, k, "overlap " + str(start))
 	if exits == 0 and (has_home or not indoor):
 		note(key, k, "no exit " + str(start) + " reach " + str(todo.size()))
-	if k in wu.residents.TRADERS and not host.people.by_slot(39) and phase > 0:
-		note(key, k, "trader missing")
+	if k in ["18", "26", "28"]:
+		check(not host.people.by_slot(39), "街上不另设道具商 " + k)
+	var seller: int = wu.residents.ITEM_SELLERS.get(key, -1)
+	if seller >= 0:
+		check(host.people.by_slot(seller) != null, "屋内卖货居民 " + key)
 	for actor in host.people.active:
 		roles += 1
 		var at := Vector2i(actor.cell / 16.)
@@ -208,7 +211,9 @@ func audit(key: String, k: String, trail: Array):
 			continue
 		ui.campaign.dialogue = false
 		press()
-		if actor.data.counter:
+		if actor.id == seller:
+			verify_service(key, k, 39)
+		elif actor.data.counter:
 			verify_service(key, k, actor.id)
 		elif ui.mode == ui.Mode.TALK:
 			var line: String = "".join(ui.pages).replace("\n", "")

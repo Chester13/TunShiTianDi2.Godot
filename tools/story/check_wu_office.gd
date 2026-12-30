@@ -101,6 +101,7 @@ func shop_test():
 	embark()
 	from_port("青州")
 	enter(353, 35, "18")
-	visit(39)
+	enter(22, 8, "0D")
+	visit(353)
 	check(page() == "offers" and 81 in field.current.extra.goods, "青州白马")
 	field.close()

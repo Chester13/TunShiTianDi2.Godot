@@ -11,6 +11,11 @@ func run():
 	step(Vector2.RIGHT)
 	check(not wu.progress.has("04"), "自行绕开水战")
 	enter(360, 222, "26")
+	enter(35, 4, "V2B-12-45")
+	visit(171)
+	check(page() == "offers" and field.current.extra.goods == field.army.db.shops[33], "柴桑东村屋内沿用本地货单")
+	field.close()
+	leave()
 	reload_here(3)
 	for path in ["先送", "后送", "不送"]:
 		check(records.restore(3), "独立分支 " + path)

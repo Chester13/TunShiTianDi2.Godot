@@ -25,7 +25,8 @@ const SERVICES := {
 	"R53-14": [39, Vector2i(6, 5)],
 	"R53-16": [43, Vector2i(8, 5)]
 }
-const TRADERS := {"18": Vector2i(23, 15), "28": Vector2i(42, 43), "26": Vector2i(21, 10)}
+# 以城镇入口和屋内原有居民槽定位，避免同图其他人家也开店。
+const ITEM_SELLERS := {"18/22/8": 353, "26/35/4": 171, "28/25/33": 44}
 # 有居民或商户的屋子保留原来站位。空房按具体入口布置，不能按复用的室内图编号派人。
 const PLACES := {
 	"0E": Vector2i(8, 6),
@@ -121,8 +122,6 @@ func populate(code: String):
 	if code in wu.voyage.STATIONS:
 		var station: Vector2i = wu.voyage.STATIONS[code]
 		wu.town.person(wu.voyage.COURIER, station, "驿卒").face = Vector2.LEFT
-	if code in TRADERS and (code != "26" or not wu.active):
-		place_trader(code)
 	if code == "9A":
 		attendants()
 	if code in ["00", "01"]:
@@ -179,12 +178,6 @@ func attendants():
 				host.people.spawn(host, slot, at, {"wander": false})
 
 
-func place_trader(code: String):
-	var at: Vector2i = TRADERS[code]
-	if host.tile_flag(at) in range(8) and not host.people.occupied(wu.center(at)):
-		host.people.spawn(host, 39, wu.center(at), {"wander": false})
-
-
 func _place(id: int, at: Vector2i, words: String):
 	var who := words.get_slice("｜", 0)
 	var actor = wu.town.person(id, at, who)
@@ -213,10 +206,15 @@ func talk(id: int) -> bool:
 	if code == "4A" and id == 324 and ui.field.s.members.has("15"):
 		wu.quote("居民｜先生明明好端端地在这儿。落凤坡那些传闻，真叫人糊涂。")
 		return true
+	if ITEM_SELLERS.get(wu.town.room_key(), -1) == id:
+		if actor.data.has("postwar"):
+			wu.quote(actor.data.postwar, _service.bind(39))
+			return true
+		return _service(39)
 	if actor.data.has("postwar"):
 		wu.quote(actor.data.postwar)
 		return true
-	if code in SERVICES or (code in TRADERS and id == 39):
+	if code in SERVICES:
 		return _service(id)
 	var line: String = cast.postwar.get(code, {}).get(str(id), "")
 	if line.is_empty():

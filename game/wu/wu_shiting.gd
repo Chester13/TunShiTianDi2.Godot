@@ -19,7 +19,6 @@ var intercepted: bool:
 
 func populate():
 	host.people.clear_residents()
-	wu.residents.place_trader("26")
 	for p in script_data.points:
 		if p.actor == ZHOU and (returning or intercepted):
 			continue

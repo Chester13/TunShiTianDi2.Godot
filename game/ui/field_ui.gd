@@ -1181,8 +1181,6 @@ const Regions = preload("res://game/wu/wu_regions.gd")
 
 func town_data() -> Dictionary:
 	var site: int = host.people.town
-	if ui.wu.unlocked and ui.campaign.code in ui.wu.residents.TRADERS:
-		site = int(host.maps[host.index].source)
 	var town: Dictionary = army.db.town[site]
 	if ui.wu.unlocked:
 		town = Regions.market(town, site)
