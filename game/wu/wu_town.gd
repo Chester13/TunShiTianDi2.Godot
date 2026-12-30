@@ -40,7 +40,7 @@ func room_key() -> String:
 
 func hint(code: String) -> String:
 	if code == "41" and not progress.has("01") and not progress.has("06"):
-		return ["西民居问水工", "借船或在东南求雨", "东南民居开渠", "城外东岸会陆逊"][progress.water]
+		return ["西民居问水工", "借船或在东南求雨", "东南民居开渠", "城东湖边会陆逊"][progress.water]
 	if code == "42" and not progress.has("02") and not progress.has("06"):
 		if progress.water == Water.CHANNEL:
 			return "东南民居借船"
@@ -347,8 +347,8 @@ func _yiling(id: int) -> String:
 	if progress.has("06"):
 		return "樵夫｜吴兵撤走了。留下的柴，够全街过冬。"
 	if soaked:
-		return "樵夫｜连最底下那层柴都湿透了。陆逊还在城东岸边。"
-	return "樵夫｜陆逊在城东。南街满是油柴，先问西街民居的老水工。"
+		return "樵夫｜连最底下那层柴都湿透了。陆逊还在城东湖边。"
+	return "樵夫｜陆逊在城东湖边。南街满是油柴，先问西街民居的老水工。"
 
 
 func resident(job: String):

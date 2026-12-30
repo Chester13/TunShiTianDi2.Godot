@@ -72,13 +72,10 @@ var ferry:
 	get:
 		return ui.campaign.ferry
 var boats := []
-var ferryboat: Sprite2D
 
 
 func reset():
 	clear_fleet()
-	if ferryboat:
-		ferryboat.hide()
 	ferry.setup(ui.campaign.data)
 
 
@@ -297,17 +294,6 @@ func display(tilted: bool, origin: Vector2, ratio: float):
 		and not host.overview
 		and host.layer_view == 0
 	)
-	var bank: bool = (
-		outside and wu.active and not host.island_view and not progress.has("01") and not progress.has("06")
-	)
-	var front: Vector2 = wu.center(Stage.YILING_BANK + Vector2i.RIGHT)
-	if bank and Ferry.in_view(front, host.pos) and front != ferry.canal.moored and not ferry.canal.riding:
-		if not ferryboat:
-			ferryboat = _new_ship(Frames.ANCHORED)
-		ferryboat.show()
-		_place_ship(ferryboat, front, 0, tilted, origin, ratio)
-	elif ferryboat:
-		ferryboat.hide()
 	if not outside or not patrol():
 		clear_fleet()
 		return

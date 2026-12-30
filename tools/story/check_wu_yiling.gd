@@ -22,7 +22,9 @@ func run():
 	check(cell() == berth and ferry.canal.riding, "原渡口重新登船")
 	step(Vector2.DOWN)
 	reload_here(3)
-	# 从三面接近陆逊，守城武将不占据真正的城门。走水路回头也能重新登船。
+	# 城东是内湖，不能从陆逊身旁下水。原渡口在北面。
+	check(not wu.voyage.at_dock(Stage.YILING_BANK, Stage.YILING_BANK + Vector2i.RIGHT), "城东湖边不是渡口")
+	# 从三面接近陆逊，守城武将不占据真正的城门。
 	for d in [Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN]:
 		var near_lu: Vector2i = Stage.YILING_BANK + d
 		if not go(near_lu.x, near_lu.y):
